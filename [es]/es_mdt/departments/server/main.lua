@@ -1002,7 +1002,7 @@ local function grantPermissions()
         if GetResourceKvpString(kvp) ~= '1' then
             local okAll = true
             for _, d in ipairs(sortedDepts()) do
-                local known = permMap(d.type)
+                local known = (type(g.types) ~= 'table' or g.types[d.type]) and permMap(d.type) or {}   -- 2.7.0: a grant can name the department types it is for
                 for _, role in ipairs(WC:GetJobRoles(d.jobId) or {}) do
                     -- 2.1.2: send only the added keys (whip_core keeps the rest); the whole table was refused when the
                     -- rank still held a key the job no longer knows

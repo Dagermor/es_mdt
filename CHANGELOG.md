@@ -1,5 +1,15 @@
 # Changelog
 
+## es_mdt 2.7.0 (2026-11-29)
+
+- **Dispatch center.** A new MDT tab for ranks with the new **`dispatch_manage`** permission (and staff): every open call and every unit on duty of every department, a live map, a call queue filtered by Police / EMS / DOJ, and the units' status. Controller friendly.
+- **Assigning asks the unit first.** The officer's call card shows "Assignment from dispatch" with **Accept + GPS** (attaches and routes) and **Decline** (dispatch is told). Dispatch sees Waiting / Accepted / Declined / No answer per unit and can withdraw an ask. No answer in 45 s (`Config.Dispatch.center.acceptSeconds`) counts as declined.
+- Dispatchers set the **priority**, change **who gets a call** (Police, EMS, DOJ), **merge** repeat calls (likely repeats are flagged), take a unit off, add notes, close calls, and **log a call by hand** (911 call, radio, walk-in) with a place picked on the map, at a unit or where they stand.
+- **Dispatcher seat** (shows who is dispatching); not exclusive, a dispatcher can still be a field unit.
+- **DOJ can get calls:** new routing group `doj`. DOJ members on duty get the call cards and a **Calls** page on the DOJ tablet (accept / decline, take the call with GPS, notes, close).
+- New call kinds `crash` (Vehicle crash) and `dispatch` (Dispatch call).
+- Permission: police, sheriff, state and EMS ranks of level 60 and up get `dispatch_manage` once on update. Settings: `/whip` → Settings → MDT → Dispatch center.
+
 ## es_mdt 2.6.1 (2026-11-29)
 
 - **Driver licenses are run by the San Andreas County Clerk**, not a separate DMV. The courthouse clerk window gets a "Driver licenses" option (new, add a class, renew, replace, new address, written test), with **whip_jobs 0.7.1**. Spots placed as the 0.7.0 "DMV desk" keep working (now "County clerk: license counter").

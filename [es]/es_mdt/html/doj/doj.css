@@ -243,3 +243,19 @@ input[type=datetime-local], input[type=url], input[type=time] { font: inherit; c
 .pi-bill div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 13.5px; }
 .pi-bill .tot { border-top: 1px solid rgba(242,194,48,.25); margin-top: 4px; padding-top: 6px; font-size: 15px; }
 .pi-bill .tot b { color: #f2c230; font-size: 18px; }
+
+/* 2.7.0: Calls (calls.js) */
+.cl-split { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start; }
+.cl-list { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 260px); overflow-y: auto; }
+.cl-item { cursor: pointer; border-left: 3px solid #60a5fa; display: grid; gap: 6px; }
+.cl-item.p1 { border-left-color: #ef4444; } .cl-item.p2 { border-left-color: #f59e0b; }
+.cl-item.sel { box-shadow: inset 0 0 0 1px var(--gold-b); background: var(--gold-l); }
+.cl-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-head { border-left: 3px solid #60a5fa; } .cl-head.p1 { border-left-color: #ef4444; } .cl-head.p2 { border-left-color: #f59e0b; }
+.cl-title { margin: 6px 0 8px; }
+.cl-asg { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(14,165,233,.22), rgba(14,165,233,.06)); border: 1px solid rgba(56,189,248,.45); }
+.cl-asg > span { font-size: 22px; } .cl-asg > div { flex: 1; min-width: 0; }
+.cl-left { font-weight: 800; color: #7dd3fc; font-variant-numeric: tabular-nums; }
+.cl-tl > div { padding: 4px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.cl-u { padding: 4px 0; }
+.cl-detail .row input[type=text] { flex: 1; min-width: 0; }

@@ -144,6 +144,7 @@
     { key: 'dashboard', label: 'Dashboard', ico: '◧' },
     { key: 'ems', label: 'EMS dashboard', ico: '✚', e: 2 },
     { key: 'dispatch', label: 'Dispatch', ico: '☎', e: 1 },
+    { key: 'dispcenter', label: 'Dispatch center', ico: '📡', e: 1, show: () => (S.ctx.staff || P().dispatch_manage) && ((S.ctx.config.dispatchCenter || {}).enabled !== false) },   // 2.7.0 (dispatcher.js)
     { key: 'units', label: 'Active units', ico: '◉', e: 1 },
     { key: 'livemap', label: 'Live map', ico: '⌖', e: 1, show: () => (S.ctx.onDuty || S.ctx.staff) && ((S.ctx.config.liveMap || {}).enabled !== false || S.ctx.staff) },
     { head: 'Patients', e: 2 },
@@ -236,6 +237,7 @@
       } else if (LAW_TO[view]) { view = LAW_TO[view]; arg = view === 'people' ? arg : null; }
     }
     S.view = view; S.arg = arg == null ? null : arg; S.dirty = false;
+    if ($('.shell')) $('.shell').classList.toggle('dc-wide', view === 'dispcenter');   // 2.7.0: the Dispatch center uses a wider MDT
     $$('.nav-item').forEach((b) => b.classList.toggle('on', b.dataset.nav === view));
     const v = $('#view'); v.classList.remove('fade-in'); void v.offsetWidth; v.classList.add('fade-in');
     v.innerHTML = '<div class="loading-row"><div class="spin"></div></div>';
@@ -1608,8 +1610,8 @@
 
   // Something changed somewhere (another officer filed, paid, issued...): reload what is on screen, quietly
   const WATCH = {
-    units: ['units', 'dashboard'], invite: ['units', 'dashboard'], warrants: ['warrants', 'dashboard', 'people'], fines: ['people'], reports: ['reports', 'dashboard', 'people'],
-    bolos: ['bolos', 'dashboard', 'people', 'vehicles', 'weapons'], people: ['people'], calls: ['dispatch', 'dashboard'], announce: ['dashboard'], weapons: ['weapons', 'people'], loa: ['leave', 'department', 'dashboard', 'stats'], training: ['training', 'dashboard'],
+    units: ['units', 'dashboard', 'dispcenter'], invite: ['units', 'dashboard'], warrants: ['warrants', 'dashboard', 'people'], fines: ['people'], reports: ['reports', 'dashboard', 'people'],
+    bolos: ['bolos', 'dashboard', 'people', 'vehicles', 'weapons'], people: ['people'], calls: ['dispatch', 'dashboard', 'dispcenter'], dispatch: ['dispcenter'], announce: ['dashboard'], weapons: ['weapons', 'people'], loa: ['leave', 'department', 'dashboard', 'stats'], training: ['training', 'dashboard'],
     evidence: ['evidence', 'cases', 'reports'], cases: ['cases', 'reports'], personnel: ['officer', 'department'],
     permits: ['permits', 'dashboard', 'people', 'weapons'],
     tickets: ['tickets', 'people'], impound: ['impound'],   // 2.1.0
@@ -1629,6 +1631,7 @@
       if (S.view === 'livemap') return;
       if (S.view === 'arrest') return;
       if (S.view === 'dispatch' && HOOK.dispatchRefresh) { HOOK.dispatchRefresh(); return; }
+      if (S.view === 'dispcenter') { if (HOOK.dcRefresh) HOOK.dcRefresh(); return; }   // 2.7.0
       if (S.view === 'weapons') { weaponSearch(); if (!$('#w-detail')) return; if (S.wSerial) weaponDetail(S.wSerial, true); else weaponOverview(true); return; }
       if (S.view === 'reports' && S.arg && S.arg.edit !== undefined) return;
       if (S.view === 'department') { go('department', S.deptTab); return; }

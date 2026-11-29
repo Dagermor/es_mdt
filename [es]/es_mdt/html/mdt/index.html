@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="license.css">
 <link rel="stylesheet" href="tickets.css">
 <link rel="stylesheet" href="ems.css">
+<link rel="stylesheet" href="dispatcher.css">
 <link rel="stylesheet" href="../pad.css">
 </head>
 <body>
@@ -77,8 +78,10 @@
   <script src="dmv.js"></script>
   <script src="tickets.js"></script>
   <script src="ems.js"></script>
+  <script src="dispatcher.js"></script>
 <script src="../scale.js"></script>
 <script>/* 2.0.13: controller (html/pad.js) */ window.ESPadPage = { tabs: ['#rs-kind button', '#tk-tabs button', '#pa-tabs button', '#ems-tabs button', '#nav .nav-item'],
+  onX: () => !!(window.MDT && window.MDT.padX && window.MDT.padX()), onY: () => !!(window.MDT && window.MDT.padY && window.MDT.padY()),
   keys: () => document.querySelector('#cboard:not(.hidden)') ? [['Esc', 'Close'], ['Click', 'Respond / GPS']] : [['Esc', 'Back / close'], ['Ctrl+K', 'Search'], ['Enter', 'Confirm']] };</script>
 <script src="../pad.js"></script>
 </body>

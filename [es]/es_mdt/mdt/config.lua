@@ -158,11 +158,14 @@ Config.Dispatch = {
     -- 2.0.6: who gets which call. A GROUP is a list of department types (Departments > type); a call goes to the groups
     -- its kind names: their on-duty units get the card, sound and blip, and see it in the MDT's Dispatch tab.
     -- A group with no department on this server is skipped (no EMS / Fire department yet: 911 goes to law only). If no
-    -- group is left the call goes to `fallback` (false = to every unit on duty). DOJ is in no group: it gets no calls.
+    -- group is left the call goes to `fallback` (false = to every unit on duty).
+    -- 2.7.0: DOJ is a group too, but no kind goes there by itself: a dispatcher sends a call to the DOJ (Dispatch center),
+    -- and its members on duty get the card and see it on the DOJ tablet (Calls).
     routing = {
         groups = {
             law = { 'police', 'sheriff', 'state' },
             ems = { 'ems' },
+            doj = { 'doj' },
         },
         kinds = {
             ['911']  = { 'law', 'ems' },   -- emergencies: both
@@ -182,10 +185,19 @@ Config.Dispatch = {
             suspicious = { 'law' },
             down     = { 'ems' },          -- a civilian down: EMS (law when there is no EMS department: `fallback`)
             speeding = { 'law' },
+            crash    = { 'law', 'ems' },   -- 2.7.0: the Dispatch center's kinds
+            dispatch = { 'law' },
         },
         fallback = 'law',
         shared   = false,   -- true: every group SEES every call in its Dispatch tab (cards, sounds and blips still follow `kinds`)
     },
+    -- 2.7.0: the Dispatch center (MDT > Dispatch center). Who may dispatch is a RANK PERMISSION, "Dispatch center: assign
+    -- units, ..." (dispatch_manage) in /departments > Ranks, in any department; staff always may. A dispatcher sees every
+    -- call and unit of every department and can still be a field unit. A unit dispatch assigns is ASKED first: its card
+    -- shows Accept (attach + GPS) / Decline, and no answer in `acceptSeconds` counts as declined ("No answer").
+    --   mergeRadius / mergeMinutes: two open calls of the same kind this close and this far apart in time are offered
+    --   as "looks like the same incident" (merge is always the dispatcher's choice).
+    center = { enabled = true, acceptSeconds = 45, mergeRadius = 250, mergeMinutes = 10 },
     -- 2.0.6: a call nobody attached to goes up one priority after this long (P3 -> P2 -> P1), again after as long, never
     -- past `top`, never a panic. The MDT updates quietly; realert = true gives the units it went to one soft tone and its card again.
     escalate = { enabled = true, minutes = 5, top = 1, realert = true },

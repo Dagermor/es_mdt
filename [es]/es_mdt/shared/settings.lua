@@ -45,6 +45,14 @@ do
 end
 -- 2.0.15: backup asked on a call goes onto that call (an older config.lua has no `merge`)
 if type(Config.Dispatch) == 'table' and type(Config.Dispatch.backup) == 'table' and Config.Dispatch.backup.merge == nil then Config.Dispatch.backup.merge = true end
+-- 2.7.0: the Dispatch center (an older config.lua has no `center`) and the DOJ routing group
+if type(Config.Dispatch) == 'table' then
+    local DC = type(Config.Dispatch.center) == 'table' and Config.Dispatch.center or {}
+    Config.Dispatch.center = DC
+    for k, v in pairs({ enabled = true, acceptSeconds = 45, mergeRadius = 250, mergeMinutes = 10 }) do if DC[k] == nil then DC[k] = v end end
+    local R = Config.Dispatch.routing
+    if type(R) == 'table' and type(R.groups) == 'table' and next(R.groups) and R.groups.doj == nil then R.groups.doj = { 'doj' } end
+end
 -- 2.1.0: tickets, invoices, impound, texts. A config.lua from before 2.1.0 has none of them: the 2.1.0 defaults.
 do
     local function fill(name, defaults)
@@ -134,6 +142,15 @@ Whip.configPage({
             { key = D .. 'backup.merge', type = 'bool', label = 'Backup on a call joins that call (no new call)', shownWhen = on(D .. 'backup.enabled'),
               help = 'On: the call is marked "Backup requested" with who and when, goes up to the backup priority, its units are alerted again and a marker follows the officer who asked. Off: a separate backup call, as before. Backup on no call is always its own call.' },
             { key = 'Panic.cooldown', type = 'int', min = 0, max = 300, unit = 's', label = 'Panic button: once every' },
+        } },
+        { id = 'dispatchcenter', label = 'Dispatch center', settings = {   -- 2.7.0
+            { key = D .. 'center.enabled', type = 'bool', label = 'Dispatch center on',
+              help = 'Ranks with the "Dispatch center" permission (/departments > Ranks) see every call and unit and assign units. Staff always can. With nobody dispatching, units attach themselves as before.' },
+            { key = D .. 'center.acceptSeconds', type = 'int', min = 10, max = 600, unit = 's', label = 'A unit has this long to accept an assignment',
+              help = 'Their card asks Accept (attach + GPS) or Decline. No answer in time counts as declined and dispatch sees "No answer".', shownWhen = on(D .. 'center.enabled') },
+            { key = D .. 'center.mergeRadius', type = 'int', min = 25, max = 2000, unit = 'm', label = 'Offer to merge calls of the same kind within',
+              help = '"Looks like the same incident" on the board. Merging is always the dispatcher\'s choice.', shownWhen = on(D .. 'center.enabled') },
+            { key = D .. 'center.mergeMinutes', type = 'int', min = 1, max = 120, unit = 'min', label = '…filed this close in time', shownWhen = on(D .. 'center.enabled') },
         } },
         { id = 'alerts', label = 'Alerts on screen', settings = {
             { key = D .. 'popup.enabled', type = 'bool', label = 'Call card on screen for new calls', help = 'For officers on duty with the MDT closed.' },

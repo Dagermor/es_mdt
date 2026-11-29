@@ -35,6 +35,11 @@ function DOJ.registerAdmin()
             end)
             if not okc then k.contests = 0 end
         end
+        -- 2.7.0: calls dispatch sent to the DOJ
+        if (c.r.member or c.staff) and GetResourceState('es_mdt') == 'started' then
+            local okq = pcall(function() k.calls = n("SELECT COUNT(*) FROM `es_mdt_calls` WHERE `status` = 'active' AND FIND_IN_SET('doj', `audience`) > 0") end)
+            if not okq then k.calls = 0 end
+        end
         k.owed = n("SELECT COALESCE(SUM(`amount`),0) FROM `es_doj_fees` WHERE `status` = 'unpaid' AND `kind` <> 'bail' AND `test` = 0")
         out.hearings = MySQL.query.await([[SELECT h.`id`,h.`caseId`,h.`kind`,h.`title`,UNIX_TIMESTAMP(h.`startsAt`) AS `startsAt`,h.`minutes`,h.`room`,h.`judgeCharId`,k.`number`
             FROM `es_doj_hearings` h LEFT JOIN `es_doj_cases` k ON k.`id` = h.`caseId`

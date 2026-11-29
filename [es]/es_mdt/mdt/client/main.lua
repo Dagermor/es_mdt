@@ -143,7 +143,9 @@ for _, n in ipairs({ 'open', 'pickDept', 'dashboard', 'units', 'setStatus', 'peo
     'emsHome', 'emsBadges', 'emsPeople', 'emsRecent', 'emsPatient', 'emsPatientSave', 'emsReports', 'emsReport', 'emsReportForm', 'emsReportSave',
     'emsBills', 'emsBillWaive', 'emsDeaths', 'emsAutopsies', 'emsDeathSave', 'emsDeathRevoke', 'emsStats',
     -- 2.6.0: driver licenses (server/licenses.lua)
-    'dlAct', 'dlCard' }) do CALLS[n] = true end
+    'dlAct', 'dlCard',
+    -- 2.7.0: the Dispatch center (server/dispatcher.lua) and a unit's answer to an assignment
+    'dcBoard', 'dcSeat', 'dcAssign', 'dcUnassign', 'dcPriority', 'dcRoute', 'dcMerge', 'dcCreate', 'assignReply' }) do CALLS[n] = true end
 
 RegisterNUICallback('call', function(d, cb)
     local name = type(d) == 'table' and d.name
@@ -153,7 +155,7 @@ RegisterNUICallback('call', function(d, cb)
         local res, why = wc():Callback('es_mdt:' .. name, data)
         if res == false or res == nil then cb({ ok = false, why = why or 'That did not work' }) else cb({ ok = true, data = res }) end
         -- 1.3.2: the call card's GPS follows attach / detach made in the Dispatch tab
-        if res and name == 'callAttach' and MDTC.onCallAttach then MDTC.onCallAttach(data.id, res)
+        if res and (name == 'callAttach' or (name == 'assignReply' and data.accept and type(res) == 'table' and not res.declined)) and MDTC.onCallAttach then MDTC.onCallAttach(data.id, res)
         elseif res and name == 'callDetach' and MDTC.onCallDetach then MDTC.onCallDetach(data.id)
         elseif res and name == 'callRoute' and MDTC.onCallRouted then MDTC.onCallRouted(data.id, res) end
     end)
@@ -185,6 +187,20 @@ RegisterNUICallback('toCourt', function(_, cb)
     cb({ ok = true })
     close()
     CreateThread(function() Wait(150) openCourt() end)
+end)
+
+-- 2.7.0: the Dispatch center's "where": the street and area at a spot the dispatcher picked on the map (the game knows them)
+RegisterNUICallback('streetAt', function(d, cb)
+    local x, y = tonumber(type(d) == 'table' and d.x), tonumber(type(d) == 'table' and d.y)
+    if not x or not y then return cb({ ok = false }) end
+    local z = 0.0
+    local found, gz = GetGroundZFor_3dCoord(x + 0.0, y + 0.0, 1000.0, false)
+    if found then z = gz end
+    local s1, s2 = GetStreetNameAtCoord(x + 0.0, y + 0.0, z)
+    local a, b = GetStreetNameFromHashKey(s1), s2 ~= 0 and GetStreetNameFromHashKey(s2) or ''
+    local zone = GetLabelText(GetNameOfZone(x + 0.0, y + 0.0, z))
+    if zone == 'NULL' then zone = '' end
+    cb({ ok = true, street = (b ~= '' and (a .. ' & ' .. b) or a), zone = zone, z = found and z or nil })
 end)
 
 -- GPS: mark a unit's position (the server sends where they are)

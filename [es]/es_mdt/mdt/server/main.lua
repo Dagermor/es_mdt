@@ -21,7 +21,9 @@ local PERMS = { 'mdt_view', 'mdt_reports_write', 'mdt_reports_delete', 'warrants
     -- 2.1.0: roadside tickets and impound (added to every law department's permission list by departments/server/main.lua)
     'tickets_issue', 'impound_vehicle', 'impound_hold', 'impound_override', 'impound_lot',
     -- 2.5.0: the EMS side (EMS departments: patients, incident reports, bills, death records)
-    'medical_records', 'ems_reports', 'ems_bills_waive', 'ems_deaths' }
+    'medical_records', 'ems_reports', 'ems_bills_waive', 'ems_deaths',
+    -- 2.7.0: the Dispatch center (a rank permission in any department)
+    'dispatch_manage' }
 
 -- ---------------------------------------------------------------- helpers
 
@@ -301,7 +303,10 @@ local function cb(name, opts, fn)
         local c, why = ctxOf(source)
         if not c then return false, why end
         Seen[source] = GetGameTimer()
-        if not (c.perms.mdt_view or c.staff or opts.anyRank) then return false, 'Your rank cannot use the MDT' end
+        -- 2.7.0: calls (opts.calls) also for a dispatcher and for DOJ members on duty (they take calls routed to the DOJ)
+        if not (c.perms.mdt_view or c.staff or opts.anyRank or (opts.calls and (c.perms.dispatch_manage or (c.dept and c.dept.type == 'doj' and c.onDuty)))) then
+            return false, 'Your rank cannot use the MDT'
+        end
         if not c.staff then
             if opts.ems and not isEmsCtx(c) then return false, 'That part of the MDT is for EMS' end
             if LAW_ONLY[name] and isEmsCtx(c) then return false, 'That part of the MDT is for law enforcement' end
@@ -398,7 +403,8 @@ local function openData(c)
             liveMap = MDT.liveMapPage and MDT.liveMapPage() or nil,   -- 2.0.9
             panicKey = (Config.Panic or {}).key or '', panicCommand = (Config.Panic or {}).command or 'panic',
             reportTemplates = Config.ReportTemplates or {}, mugshotRange = (Config.Mugshots or {}).range or 6,
-            esEvidence = GetResourceState('es_evidence') == 'started', devTools = EsSuite.DevTools == true },   -- 1.11.1: es_evidence parts hidden when it is off
+            esEvidence = GetResourceState('es_evidence') == 'started', devTools = EsSuite.DevTools == true,
+            dispatchCenter = MDT.dcPublic and MDT.dcPublic() or nil },   -- 2.7.0   -- 1.11.1: es_evidence parts hidden when it is off
     }
 end
 
@@ -2495,6 +2501,7 @@ Whip.register(function()
     Tables.seedPenal()
     register()
     registerWeapons()
+    if MDT.registerOps and MDT.registerDispatcher then MDT.registerDispatcher() end   -- 2.7.0: the Dispatch center
     if MDT.registerOps then MDT.registerOps()
     else print('^1[es_mdt] server/ops.lua is not loaded: dispatch, panic, map, mugshots, radar and announcements are OFF. Run `refresh` then `ensure es_mdt`.^7') end
     if MDT.registerEvidence then MDT.registerEvidence()

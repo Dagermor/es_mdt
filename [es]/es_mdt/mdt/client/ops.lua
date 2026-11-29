@@ -162,7 +162,8 @@ local function render(restart)
         call = { id = c.id, kind = c.kind, priority = c.priority, title = c.title, message = c.message, street = c.street,
             callerName = c.callerName, units = c.units, closed = c.closed, outcome = c.outcome, mine = myCall == c.id,
             escalated = c.escalated, parentId = c.parentId, backup = c.backup,
-            critical = c.critical, icon = c.icon, reports = c.reports, radius = c.radius, details = c.details, alarm = Alarm[c.id] ~= nil },
+            critical = c.critical, icon = c.icon, reports = c.reports, radius = c.radius, details = c.details, alarm = Alarm[c.id] ~= nil,
+            assigned = c.assigned },   -- 2.7.0: dispatch asks this unit to take it (Accept / Decline)
         dist = dist, age = ageOf(c), left = math.max(0, hideAt - GetGameTimer()),
         more = math.max(0, #Queue - 1), state = f and f.state or nil, note = f and f.text or nil,
         keys = { attend = keyOf(CMD.attend, POP.attendKey), dismiss = keyOf(CMD.dismiss, POP.dismissKey), recall = '/' .. CMD.recall, detach = '/' .. CMD.detach,
@@ -335,6 +336,7 @@ local function attend()
     if not c then return end
     ack(c.id)   -- 2.0.7: pressing Respond acknowledges a critical alarm
     if c.closed then return setFlash(c.id, 'error', 'This call is closed') end
+    if c.assigned then return MDTC.answerAssign(c.id, true) end   -- 2.7.0: Accept dispatch's assignment
     if myCall == c.id then routeTo(c) return setFlash(c.id, 'attached', 'GPS set again') end
     attending = true
     CreateThread(function()
@@ -364,7 +366,12 @@ end
 
 RegisterCommand(CMD.attend, attend, false)
 RegisterKeyMapping(CMD.attend, 'Police: respond to the call on screen (attach + GPS)', 'keyboard', POP.attendKey or 'E')
-RegisterCommand(CMD.dismiss, function() if shown then ack(shown) next_() end end, false)
+RegisterCommand(CMD.dismiss, function()
+    if not shown then return end
+    local c = find(shown)
+    if c and c.assigned and not c.closed and not (MDTC.isOpen() or IsNuiFocused() or IsPauseMenuActive()) then return MDTC.answerAssign(c.id, false) end   -- 2.7.0: Decline
+    ack(shown) next_()
+end, false)
 RegisterKeyMapping(CMD.dismiss, 'Police: hide the call card', 'keyboard', POP.dismissKey or 'DELETE')
 RegisterCommand(CMD.recall, function()
     if MDTC.isOpen() then return end
@@ -391,6 +398,89 @@ end
 MDTC.onCallDetach = function(id) clearRoute(tonumber(id)) end
 -- 2.0.4: the MDT's "Set waypoint" (the server set it; this remembers it so a closed call takes it off the map)
 MDTC.onCallRouted = function(id, r) if type(r) == 'table' then noteRoute(r.id or id, r.x, r.y) end end
+
+-- ---------------------------------------------------------------- 2.7.0: dispatch assigns my unit (it asks first)
+-- The card shows "Assignment from dispatch" with Accept (= attach + GPS, the Respond key) and Decline (the hide key); its
+-- timer is the time I have to answer (Config.Dispatch.center.acceptSeconds). No answer = declined (the server decides).
+-- With the MDT open, the page shows the same question as a banner.
+local Assigned = {}   -- [callId] = true while dispatch waits for my answer
+local answering = false
+MDTC.answerAssign = function(id, accept, fromPage)
+    id = tonumber(id)
+    if not id or answering then return end
+    local c = find(id)
+    answering = true
+    CreateThread(function()
+        local r, why = wc():Callback('es_mdt:assignReply', { id = id, accept = accept and true or false, route = false })
+        answering = false
+        if type(r) ~= 'table' then
+            if c then c.assigned = nil end
+            Assigned[id] = nil
+            if shown == id then setFlash(id, 'error', why or 'That assignment is over', 2500) else notify(why or 'That assignment is over', 'error') end
+            return
+        end
+        Assigned[id] = nil
+        if c then c.assigned = nil end
+        if accept then
+            if c and r.x then c.x, c.y, c.z = r.x, r.y, r.z end
+            onCall(id, r.x or (c and c.x), r.y or (c and c.y), r.arrive)
+            local routed = routeTo(c or { id = id, x = r.x, y = r.y })
+            if POP.sound ~= false then tone('ok') end
+            if shown == id then setFlash(id, 'attached', routed and 'Accepted · GPS set' or 'Accepted', 2500)
+            else notify(('Call #%d accepted%s'):format(id, routed and ' · GPS set' or ''), 'success') end
+        else
+            if shown == id then setFlash(id, 'closed', 'Declined · dispatch was told', 2000) else notify(('Call #%d declined · dispatch was told'):format(id), 'inform') end
+        end
+        SendNUIMessage({ action = 'assignGone', id = id })
+    end)
+end
+
+RegisterNetEvent('es_mdt:client:assigned', function(d)
+    if type(d) ~= 'table' or type(d.call) ~= 'table' or not tonumber(d.call.id) then return end
+    local a = type(d.assign) == 'table' and d.assign or {}
+    local id = tonumber(d.call.id)
+    local secs = math.max(5, math.min(600, tonumber(a.secs) or 45))
+    local c = find(id)
+    if c then
+        for k, v in pairs(d.call) do c[k] = v end
+        c.closed = nil
+    else
+        c = d.call
+        c.at = GetGameTimer()
+        c.units = c.units or {}
+        table.insert(Recent, 1, c)
+        while #Recent > (POP.keep or 6) do table.remove(Recent) end
+    end
+    c.assigned = { by = a.by, note = a.note, with = a.with, secs = secs }
+    Assigned[id] = true
+    if POP.sound ~= false then tone((c.priority == 1 or c.critical) and 'priority' or 'routine') end
+    SendNUIMessage({ action = 'assigned', call = c, assign = c.assigned })
+    if MDTC.isOpen() then
+        unqueue(id)
+        table.insert(Queue, 1, id)
+        return
+    end
+    if not popOn() then
+        return notify(('📻 Dispatch assigned you call #%d · %s · open the MDT to accept'):format(id, c.title or 'call'), 'inform', secs * 1000)
+    end
+    unqueue(id)
+    table.insert(Queue, 1, id)
+    show(id, secs * 1000)
+end)
+
+-- the question is over (answered here or on the partner's game, withdrawn, the call closed, no answer in time)
+RegisterNetEvent('es_mdt:client:assignGone', function(d)
+    local id = tonumber(type(d) == 'table' and d.id)
+    if not id then return end
+    Assigned[id] = nil
+    local c = find(id)
+    local was = c and c.assigned
+    if c then c.assigned = nil end
+    SendNUIMessage({ action = 'assignGone', id = id, state = d.state })
+    if was and d.state == 'timeout' then
+        if shown == id then setFlash(id, 'closed', 'No answer · dispatch was told', 2000) else notify(('Call #%d: no answer in time, dispatch was told'):format(id), 'inform') end
+    elseif was and shown == id and not (flash and flash.id == id) then render(false) end
+end)
 
 RegisterNetEvent('es_mdt:client:call', function(c)
     if type(c) ~= 'table' then return end

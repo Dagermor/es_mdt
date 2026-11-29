@@ -325,6 +325,26 @@ The outcome is **Auto-closed – no response** when no unit ever attached, or **
 
 **Announcements.** Posted from the Dashboard (**+ Post**, permission `announce`). Each one has a title, a message, an author and a time. Line breaks are kept, `**bold**` works, and lines starting with `- ` become a list. A live preview shows the result. The priority is **Normal**, **Important** (amber) or **Urgent** (red). An urgent announcement shows a red banner in the MDT and a red alert in game for everyone on duty in that department. An on-duty member who opens their MDT within `Config.Announcements.urgentFreshHours` (12) of an urgent announcement they have not seen also gets the banner, once.
 
+## Dispatch center (2.7.0)
+
+A **Dispatch center** tab in `/mdt` for ranks with the **`dispatch_manage`** permission (staff always have it). A dispatcher sees **every open call and every unit on duty in every department** (police, sheriff, state, EMS and DOJ) on one screen: the call queue (filter All / Police / EMS / DOJ), a live map, and the units with their status.
+
+| | |
+|---|---|
+| ![Dispatch center](docs/images/35_01_dispatch_center_board.png) The board: queue, live map, units, quick actions (controller hints shown) | ![Assign](docs/images/35_02_dispatch_assign_pending.png) Assign units: closest first, who was asked and their answer |
+| ![Officer prompt](docs/images/35_03_officer_accept_prompt.png) The officer's call card: Accept + GPS or Decline | ![Route to DOJ](docs/images/35_04_dispatch_route_to_doj.png) A call: priority, who gets it (Police / EMS / DOJ), merge, timeline |
+| ![New call](docs/images/35_05_dispatch_new_call.png) Logging a call by hand (911 call, radio, walk-in) | ![DOJ calls](docs/images/35_06_doj_tablet_calls.png) DOJ tablet → Calls: calls dispatch sent to the DOJ |
+
+- **Assigning asks first.** Tick one or more units (closest free ones first, with the distance), add an optional note and press **Ask**. Each unit gets the call card with an **Assignment from dispatch** ribbon and a countdown: **Accept + GPS** (the call key, or pad A tap) attaches them and sets the route; **Decline** (hold the dismiss key, or pad A hold) tells dispatch. With the MDT open they get a banner in the MDT instead. Dispatch sees each unit as *Waiting*, *Accepted*, *Declined* or *No answer* and can withdraw an ask. A unit that does not answer in `Config.Dispatch.center.acceptSeconds` (45 s, 10 to 600) counts as declined. A partner answers for both.
+- **Priority** P1 / P2 / P3, **who gets it** (Police, EMS, DOJ: units of a group you add get the call card now), **merge** a repeat call into another (its units move over, the old one closes quietly as "Merged into #N"; the board flags calls of the same kind within `mergeRadius` metres and `mergeMinutes` minutes), take a unit off, add notes, close the call.
+- **New call** logs a call by hand: how it came in (911 call, radio, walk-in), what, title, details, priority, who gets it, the caller, and the place (click the map, at a unit, or where you stand). It can ask the closest free unit at once. Officers see how it came in, never which script or person filed a call.
+- **Dispatcher seat.** "Take the dispatcher seat" shows you as the dispatcher on duty to other dispatchers. It is not exclusive: a dispatcher can still patrol, take calls and be assigned.
+- **Officers and dispatch both close calls.** Auto-close stays silent, as before.
+- **DOJ.** A new routing group `doj` (department type `doj`). DOJ members on duty get the call cards of calls sent to the DOJ and a **Calls** page on the DOJ tablet: accept or decline an assignment, take the call and set the GPS, add notes, close it.
+- **Controller:** every button is reachable with the pad; A picks or assigns, X sets the priority, Y opens the call, LB / RB switch tabs, B goes back.
+- **Settings:** `/whip` → Settings → MDT → Dispatch center (on/off, answer time, merge radius and minutes), or `Config.Dispatch.center` in `mdt/config.lua`.
+- **Giving the permission:** `/departments` → a department → Ranks → a rank → tick **Dispatch center** (`dispatch_manage`). On update, police, sheriff, state and EMS ranks of level 60 and up get it once. To make a dispatcher rank, add a rank (for example "Dispatcher") and tick only `mdt_view` and `dispatch_manage`.
+
 ## Configuration
 
 Each part keeps its own config file:
@@ -341,7 +361,7 @@ Every option is commented in its file. Most of `mdt/config.lua` can also be chan
 
 ### Permissions
 
-Permissions are WHIP job permissions on each department's ranks, and you switch them per rank in `/departments`. Examples: `mdt_view`, `medical_records`, `ems_reports`, `ems_deaths`, `ems_bills_waive` (EMS), `mdt_reports_write`, `warrants_request`, `warrants_issue`, `fines_issue`, `cases_create`, `cases_close`, `evidence_upload`, `bolo_manage`, `fto_train`, `personnel_manage`, `weapons_register`, `permits_manage`, `jail_cuff`, `jail_manage`, `doj_cases`, `doj_sign`, `doj_prosecute`, `doj_defend`, `doj_clerk`, `doj_bar` and `doj_seal`. The full list with descriptions is `Config.Permissions` in `departments/config.lua`.
+Permissions are WHIP job permissions on each department's ranks, and you switch them per rank in `/departments`. Examples: `mdt_view`, `dispatch_manage` (Dispatch center, 2.7.0), `medical_records`, `ems_reports`, `ems_deaths`, `ems_bills_waive` (EMS), `mdt_reports_write`, `warrants_request`, `warrants_issue`, `fines_issue`, `cases_create`, `cases_close`, `evidence_upload`, `bolo_manage`, `fto_train`, `personnel_manage`, `weapons_register`, `permits_manage`, `jail_cuff`, `jail_manage`, `doj_cases`, `doj_sign`, `doj_prosecute`, `doj_defend`, `doj_clerk`, `doj_bar` and `doj_seal`. The full list with descriptions is `Config.Permissions` in `departments/config.lua`.
 
 ## Jail integration for developers
 

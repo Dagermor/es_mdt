@@ -248,6 +248,7 @@
       { key: 'calendar', label: 'Calendar', ico: '▦', badge: () => S.counts.today },
       { key: 'warrants', label: 'Warrants', ico: '✎', show: () => R().warrants || R().judge || R().leo || R().member, badge: () => S.counts.warrants, badgeCls: 'bad' },
       { head: 'Office' },
+      { key: 'calls', label: 'Calls', ico: '☎', show: () => R().member || R().staff, badge: () => S.counts.calls, badgeCls: 'bad' },   // 2.7.0 (calls.js)
       { key: 'people', label: 'Records', ico: '☺' },
       { key: 'clerk', label: 'Clerk desk', ico: '✉', show: () => R().clerk || R().judge || R().cases || R().seal, badge: () => S.counts.petitions, badgeCls: 'warn' },
       { key: 'permits', label: 'Firearm permits', ico: '◎', show: () => R().permits, badge: () => S.counts.permits, badgeCls: 'warn' },
@@ -427,7 +428,7 @@
       const hit = list.some((w) => {
         if (w.startsWith('case:')) return (v === 'case' || v === 'pcase') && +w.slice(5) === +a || v === 'cases' || v === 'dashboard' || v === 'mycases';
         const map = { calendar: ['calendar', 'dashboard', 'case'], warrants: ['warrants', 'dashboard'], petitions: ['clerk', 'dashboard'], fees: ['clerk', 'person'],
-          cases: ['cases', 'case', 'dashboard'], records: ['person'], bar: ['bar'], businesses: ['clerk'], notices: ['home', 'notices', 'ptickets'], permits: ['permits'], contests: ['contests', 'ptickets'] };
+          cases: ['cases', 'case', 'dashboard'], records: ['person'], calls: ['calls'], bar: ['bar'], businesses: ['clerk'], notices: ['home', 'notices', 'ptickets'], permits: ['permits'], contests: ['contests', 'ptickets'] };
         return (map[w] || []).includes(v);
       });
       if (hit) rerender();

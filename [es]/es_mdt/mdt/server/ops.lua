@@ -112,22 +112,23 @@ MDT.repushDutyBlips = repushDutyBlips
 
 local KINDS = { ['911'] = true, ['311'] = true, panic = true, alert = true, officer = true,
     medical = true, shots = true, theft = true, backup = true,   -- 2.0.6: the last four
-    robbery = true, drugs = true, explosion = true, fight = true, suspicious = true, down = true, speeding = true }   -- 2.0.7
+    robbery = true, drugs = true, explosion = true, fight = true, suspicious = true, down = true, speeding = true,   -- 2.0.7
+    crash = true, dispatch = true }   -- 2.7.0: the Dispatch center's own kinds
 local KIND_TITLE = { ['911'] = '911 call', ['311'] = '311 call', panic = 'Officer down', officer = 'Officer call', alert = 'Alert',
     medical = 'Medical call', shots = 'Shots fired', theft = 'Vehicle theft', backup = 'Backup requested',
     robbery = 'Robbery', drugs = 'Drug activity', explosion = 'Explosion', fight = 'Fight', suspicious = 'Suspicious activity',
-    down = 'Person down', speeding = 'Reckless driver' }
+    down = 'Person down', speeding = 'Reckless driver', crash = 'Vehicle crash', dispatch = 'Dispatch call' }
 
 -- ---------------------------------------------------------------- 2.0.6: routing (Config.Dispatch.routing)
 -- A call goes to GROUPS of departments ('law', 'ems'), by its kind. A group is a list of department TYPES. Saved on the call
 -- as `audience` ('law,ems'); NULL (calls from before 2.0.6) = every unit on duty, as before.
 local ROUTE = DSP.routing or {}
-local DEF_GROUPS = { law = { 'police', 'sheriff', 'state' }, ems = { 'ems' } }
+local DEF_GROUPS = { law = { 'police', 'sheriff', 'state' }, ems = { 'ems' }, doj = { 'doj' } }   -- 2.7.0: doj (calls only when routed there)
 local DEF_ROUTES = { ['911'] = { 'law', 'ems' }, ['311'] = { 'law' }, medical = { 'ems' }, panic = { 'law', 'ems' },
     backup = { 'law' }, shots = { 'law' }, theft = { 'law' }, officer = { 'law' }, alert = { 'law' },
     -- 2.0.7: presets name their own groups; these are for a kind with no preset. 'down' goes to EMS (law when there is none).
     robbery = { 'law' }, drugs = { 'law' }, explosion = { 'law', 'ems' }, fight = { 'law' }, suspicious = { 'law' },
-    down = { 'ems' }, speeding = { 'law' } }
+    down = { 'ems' }, speeding = { 'law' }, crash = { 'law', 'ems' }, dispatch = { 'law' } }
 local function groupsCfg() return type(ROUTE.groups) == 'table' and next(ROUTE.groups) and ROUTE.groups or DEF_GROUPS end
 --- the group a department type is in ('law', 'ems', ...), or nil (DOJ: no group, no calls)
 local function groupOfType(t)
@@ -591,7 +592,7 @@ MDT.shapeCall = shapeCall
 --- 2.0.6: the calls a viewer's MDT lists: their group's (and the 2.0.4 ones), every call for staff, a department in no group
 --- (DOJ) or routing.shared = true
 local function viewerFilter(c)
-    if not c or c.staff or ROUTE.shared == true then return '', {} end
+    if not c or c.staff or ROUTE.shared == true or (c.perms and c.perms.dispatch_manage) then return '', {} end   -- 2.7.0: dispatchers see every call
     local g = groupOfType(c.dept and c.dept.type)
     if not g then return '', {} end
     return ' AND (`audience` IS NULL OR FIND_IN_SET(?, `audience`) > 0)', { g }
@@ -1859,6 +1860,44 @@ end
 
 -- ---------------------------------------------------------------- callbacks
 
+--- 2.7.0: a unit (and its partner) goes onto a call: the MDT's Attach, the card's Respond, and an accepted dispatch assignment.
+--- opts = { route = set the GPS here, from = 'popup' | 'mdt' | 'dispatch', note = the timeline line }
+local function attachUnits(c, cid, opts)
+    opts = opts or {}
+    local r = cid and MySQL.single.await('SELECT `id`,`status`,' .. PUB_XYZ .. ' FROM `es_mdt_calls` WHERE `id` = ?', { cid })
+    if not r then return false, 'No such call' end
+    if r.status ~= 'active' then return false, 'That call is closed' end
+    if not c.onDuty then return false, 'Go on duty to attach' end
+    local arriveR = arriveRadiusOf(r)
+    local who = meAndPartner(c)
+    for _, x in ipairs(who) do MySQL.insert.await('INSERT IGNORE INTO `es_mdt_call_units` (`callId`,`charId`) VALUES (?,?)', { cid, x }) end
+    followDirty(cid)
+    MySQL.update.await('UPDATE `es_mdt_calls` SET `everAttached` = 1 WHERE `id` = ?', { cid })   -- 2.0.4: kept after a detach
+    MySQL.insert.await('INSERT INTO `es_mdt_call_notes` (`callId`,`byCharId`,`note`) VALUES (?,?,?)', { cid, c.charId,
+        opts.note or (#who > 1 and 'Attached with partner' or 'Attached') })
+    if opts.route and r.x then WC:SetPlayerWaypoint(c.source, vector3(r.x, r.y, r.z or 0.0)) end
+    MDT.log(c, 'call_attach', { callId = cid, from = opts.from or 'mdt' })
+    if AUTO.enroute ~= false then
+        for _, x in ipairs(who) do setStatus(x, 'enroute') end
+        MDT.refresh('units')
+    end
+    MDT.refresh('calls')
+    tellUnits(cid)
+    tellPartner(c, who, 'es_mdt:client:attached', { id = cid, x = r.x, y = r.y, z = r.z, by = c.name, arrive = arriveR })
+    return { units = #who, x = r.x, y = r.y, z = r.z, arrive = arriveR, radius = r.radius }
+end
+
+-- 2.7.0: what the Dispatch center (server/dispatcher.lua) works with
+MDT.ops = {
+    onDuty = onDuty, sourcesOf = sourcesOf, coordsOf = coordsOf, dist2 = dist2, phoneOf = phoneOf, routedDuty = routedDuty, audOf = audOf,
+    setAud = function(cid, a) CallAud[cid] = a or false end, inAudience = inAudience, groupsCfg = groupsCfg, groupOfType = groupOfType,
+    tellUnits = tellUnits, tellClosed = tellClosed, followDirty = followDirty, freeUnits = freeUnits, setStatus = setStatus, statusOf = statusOf,
+    meAndPartner = meAndPartner, tellPartner = tellPartner, attach = attachUnits, mapBase = mapBase, cardUnits = cardUnits,
+    unitsOfCalls = unitsOfCalls, shapeCall = shapeCall, CALL_COLS = CALL_COLS, PUB_XYZ = PUB_XYZ, KINDS = KINDS, KIND_TITLE = KIND_TITLE,
+    DutyBlips = DutyBlips, repushDutyBlips = repushDutyBlips, showCallArea = showCallArea, outcomeList = outcomeList, closeCall = closeCall,
+    clearMapCache = function() MapCache.at = -1e9 end,
+}
+
 function MDT.registerOps()
     local cb, str, int, id = MDT.cb, MDT.str, MDT.int, MDT.id
 
@@ -1976,24 +2015,25 @@ function MDT.registerOps()
     end)
 
     -- dispatch board
-    cb('calls', { rate = 300, burst = 6 }, function(c, d)
+    cb('calls', { rate = 300, burst = 6, calls = true }, function(c, d)
         local status = d.status == 'closed' and 'closed' or 'active'
         local rows = callsList(status, status == 'closed' and 50 or 100, c)
         local names = {}
         for _, r in ipairs(rows) do if r.closedBy then names[#names + 1] = r.closedBy end end
         names = MDT.namesOf(names)
-        for _, r in ipairs(rows) do r.closedByName = r.closedBy and names[r.closedBy] or nil end
+        for _, r in ipairs(rows) do r.closedByName = r.closedBy and names[r.closedBy] or nil if MDT.dcCallInfo then MDT.dcCallInfo(r, c, true) end end
         return { calls = rows, outcomes = outcomeList(), now = now() }
     end)
 
     -- 2.0.7: the quick call board (its hotkey, MDT closed): the active calls this unit sees, the ones it is on, the units
-    cb('board', { rate = 700, burst = 4 }, function(c)
+    cb('board', { rate = 700, burst = 4, calls = true }, function(c)
         if not (c.onDuty or c.staff) then return false, 'The call board is for units on duty' end
         local rows = callsList('active', math.max(5, math.min(40, tonumber((DSP.board or {}).limit) or 25)), c)
         local mine = {}
         for _, r in ipairs(rows) do
             r.callerPhone, r.closeNote, r.outcome, r.closedBy, r.closedAt = nil, nil, nil, nil, nil
             for _, u in ipairs(r.units) do if u.charId == c.charId then mine[#mine + 1] = r.id r.mine = true end end
+            if MDT.dcCallInfo then MDT.dcCallInfo(r, c, true) end   -- 2.7.0
             r.units = cardUnits(r.units)
         end
         return { calls = rows, mine = mine, now = now() }
@@ -2011,7 +2051,7 @@ function MDT.registerOps()
         return true
     end)
 
-    cb('call', { rate = 300, burst = 6 }, function(c, d)
+    cb('call', { rate = 300, burst = 6, calls = true }, function(c, d)
         local cid = id(d.id)
         local r = cid and MySQL.single.await(('SELECT %s FROM `es_mdt_calls` WHERE `id` = ?'):format(CALL_COLS), { cid })
         if not r then return false, 'No such call' end
@@ -2026,7 +2066,8 @@ function MDT.registerOps()
         r.closedByName = r.closedBy and names[r.closedBy] or nil
         r.attached = false
         for _, u in ipairs(r.units) do if u.charId == c.charId then r.attached = true end end
-        r.canClose = r.status == 'active' and (r.attached or c.staff or (c.myLevel or 0) >= 60 or MDT.isHighCommand(c))
+        r.canClose = r.status == 'active' and (r.attached or c.staff or c.perms.dispatch_manage or (c.myLevel or 0) >= 60 or MDT.isHighCommand(c))   -- 2.7.0: dispatch too
+        if MDT.dcCallInfo then MDT.dcCallInfo(r, c) end   -- 2.7.0: an assignment waiting for me, dispatch's view of who was asked
         -- 2.0.6: backup (attached officers), the linked calls
         r.canBackup = r.status == 'active' and r.attached and c.onDuty and BKP.enabled ~= false
         if r.parentId then
@@ -2054,31 +2095,11 @@ function MDT.registerOps()
         return { id = cid }
     end)
 
-    cb('callAttach', { write = true, rate = 500, burst = 4 }, function(c, d)
-        local cid = id(d.id)
-        local r = cid and MySQL.single.await('SELECT `id`,`status`,' .. PUB_XYZ .. ' FROM `es_mdt_calls` WHERE `id` = ?', { cid })
-        if not r then return false, 'No such call' end
-        if r.status ~= 'active' then return false, 'That call is closed' end
-        if not c.onDuty then return false, 'Go on duty to attach' end
-        local arriveR = arriveRadiusOf(r)
-        local who = meAndPartner(c)
-        for _, x in ipairs(who) do MySQL.insert.await('INSERT IGNORE INTO `es_mdt_call_units` (`callId`,`charId`) VALUES (?,?)', { cid, x }) end
-        followDirty(cid)
-        MySQL.update.await('UPDATE `es_mdt_calls` SET `everAttached` = 1 WHERE `id` = ?', { cid })   -- 2.0.4: kept after a detach
-        MySQL.insert.await('INSERT INTO `es_mdt_call_notes` (`callId`,`byCharId`,`note`) VALUES (?,?,?)', { cid, c.charId, #who > 1 and 'Attached with partner' or 'Attached' })
-        if d.route and r.x then WC:SetPlayerWaypoint(c.source, vector3(r.x, r.y, r.z or 0.0)) end
-        MDT.log(c, 'call_attach', { callId = cid, from = d.from == 'popup' and 'popup' or 'mdt' })
-        if AUTO.enroute ~= false then
-            for _, x in ipairs(who) do setStatus(x, 'enroute') end
-            MDT.refresh('units')
-        end
-        MDT.refresh('calls')
-        tellUnits(cid)
-        tellPartner(c, who, 'es_mdt:client:attached', { id = cid, x = r.x, y = r.y, z = r.z, by = c.name, arrive = arriveR })
-        return { units = #who, x = r.x, y = r.y, z = r.z, arrive = arriveR, radius = r.radius }
+    cb('callAttach', { write = true, rate = 500, burst = 4, calls = true }, function(c, d)
+        return attachUnits(c, id(d.id), { route = d.route, from = d.from == 'popup' and 'popup' or 'mdt' })
     end)
 
-    cb('callDetach', { write = true, rate = 500, burst = 4 }, function(c, d)
+    cb('callDetach', { write = true, rate = 500, burst = 4, calls = true }, function(c, d)
         local cid = id(d.id)
         if not cid then return false, 'No such call' end
         local who = meAndPartner(c)
@@ -2092,7 +2113,7 @@ function MDT.registerOps()
         return true
     end)
 
-    cb('callRoute', { rate = 500, burst = 4 }, function(c, d)
+    cb('callRoute', { rate = 500, burst = 4, calls = true }, function(c, d)
         local cid = id(d.id)
         local r = cid and MySQL.single.await('SELECT ' .. PUB_XYZ .. ' FROM `es_mdt_calls` WHERE `id` = ?', { cid })
         if not r or not r.x then return false, 'That call has no location' end
@@ -2101,7 +2122,7 @@ function MDT.registerOps()
     end)
 
     -- 1.3.5: the unit reached the call (the client sees it first; the server checks the position itself)
-    cb('callArrive', { write = true, rate = 2000, burst = 2 }, function(c, d)
+    cb('callArrive', { write = true, rate = 2000, burst = 2, calls = true }, function(c, d)
         if AUTO.arrive == false then return false, 'Off' end
         local cid = id(d.id)
         local r = cid and MySQL.single.await('SELECT `id`,`status`,' .. PUB_XYZ .. ' FROM `es_mdt_calls` WHERE `id` = ?', { cid })
@@ -2129,7 +2150,7 @@ function MDT.registerOps()
         return { arrived = true }
     end)
 
-    cb('callNote', { write = true, rate = 800, burst = 4 }, function(c, d)
+    cb('callNote', { write = true, rate = 800, burst = 4, calls = true }, function(c, d)
         local cid = id(d.id)
         local note = str(d.note, 500)
         if not cid then return false, 'No such call' end
@@ -2139,13 +2160,13 @@ function MDT.registerOps()
         return true
     end)
 
-    cb('callClose', { write = true, rate = 800, burst = 4 }, function(c, d)
+    cb('callClose', { write = true, rate = 800, burst = 4, calls = true }, function(c, d)
         local cid = id(d.id)
         local r = cid and MySQL.single.await('SELECT `id`,`status` FROM `es_mdt_calls` WHERE `id` = ?', { cid })
         if not r then return false, 'No such call' end
         if r.status ~= 'active' then return false, 'Already closed' end
         local on = MySQL.single.await('SELECT 1 AS `x` FROM `es_mdt_call_units` WHERE `callId` = ? AND `charId` = ?', { cid, c.charId })
-        if not (on or c.staff or (c.myLevel or 0) >= 60 or MDT.isHighCommand(c)) then return false, 'Attach to the call to close it' end
+        if not (on or c.staff or c.perms.dispatch_manage or (c.myLevel or 0) >= 60 or MDT.isHighCommand(c)) then return false, 'Attach to the call to close it' end
         -- 2.0.4: one of the configured outcomes; a note when it asks for one (Other)
         local pick = pickOutcome(d.outcome)
         if not pick then return false, 'Pick an outcome' end

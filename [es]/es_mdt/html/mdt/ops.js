@@ -7,7 +7,8 @@
   const cfg = () => (S.ctx && S.ctx.config) || {};
   const PRI = { 1: ['P1', 'bad', 'Emergency'], 2: ['P2', 'warn', 'Urgent'], 3: ['P3', 'accent', 'Routine'] };
   const KIND = { '911': '911', '311': '311', panic: 'PANIC', officer: 'Officer', alert: 'Alert', medical: 'Medical', shots: 'Shots fired', theft: 'Vehicle theft', backup: 'Backup',
-    robbery: 'Robbery', drugs: 'Drugs', explosion: 'Explosion', fight: 'Fight', suspicious: 'Suspicious', down: 'Person down', speeding: 'Speeding' };
+    robbery: 'Robbery', drugs: 'Drugs', explosion: 'Explosion', fight: 'Fight', suspicious: 'Suspicious', down: 'Person down', speeding: 'Speeding',
+    crash: 'Crash', dispatch: 'Dispatch' };   // 2.7.0
   // 2.0.7: critical tier, merged reports, "N responding", search circle, suspect details
   const GRADE_CLS = ['', 'g1', 'g2', 'g3', 'g4', 'g5'];
   const critTag = (c) => c.critical && c.status !== 'closed' ? '<span class="crit-tag" title="Critical: above P1">CRITICAL</span>' : '';
@@ -26,6 +27,7 @@
     if (d.weapon) out.push(`<span class="sd ${GRADE_CLS[d.grade] || ''}"><i>Weapon</i><b>${esc(d.weapon)}</b>${d.gradeLabel ? `<em>${esc(d.gradeLabel)} threat</em>` : ''}</span>`);
     if (d.dir) out.push(`<span class="sd"><i>Heading</i><b>${esc(d.dir)}</b></span>`);
     if (d.desc) out.push(`<span class="sd wide"><i>Suspect</i><b>${esc(d.desc)}</b></span>`);
+    if (d.via) out.push(`<span class="sd"><i>Came in by</i><b>${esc(d.via)}</b></span>`);   // 2.7.0: a call dispatch logged
     return out.length ? `<div class="sdetails">${out.join('')}</div>` : '';
   };
   M.callDetailsHtml = detailsHtml;
@@ -51,6 +53,46 @@
   // 2.0.6: went up a priority because nobody attached
   const escTag = (c) => c.escalations > 0 && c.status !== 'closed' ? `<span class="esc-tag" title="Raised ${c.escalations}× · no unit attached in time">↑ Escalated</span>` : '';
   const unitChip = (u) => { const st = UST[u.status]; return `<span class="uchip" style="--gc:${esc(u.color1 || '#3b4a6b')}" title="${esc(u.name)}${st ? ' · ' + st[1] : ''}">${esc(u.callsign || u.name.split(' ')[0])}${st ? ' ' + st[0] : ''}</span>`; };
+
+  // ================================================================ 2.7.0: an assignment from dispatch (answer it)
+  const asgBanner = (id, a, inline) => `<div class="asg-banner" data-asg="${id}"><span class="ab-ico">📻</span><div class="li-main"><b>Assignment from dispatch · call #${esc(id)}</b>
+      <span class="hint">${esc(a.by || 'Dispatch')} wants you on this call${a.with ? ' with ' + esc(a.with) : ''}${a.note ? ' · “' + esc(a.note) + '”' : ''}</span></div>
+      <span class="ab-t" data-left="${a.left || 0}">${a.left || 0}s</span>
+      <button class="btn accent" data-asg-yes="${id}" data-probe-press>✓ Accept + GPS</button><button class="btn ghost" data-asg-no="${id}" data-probe-press>Decline</button>${inline ? '' : `<button class="btn ghost small" data-asg-open="${id}">Open call</button>`}</div>`;
+  function wireAsg(root, after) {
+    $$('[data-asg-yes]', root).forEach((b) => b.onclick = (e) => busy(e.currentTarget, async () => {
+      const id = +b.dataset.asgYes;
+      const r = await call('assignReply', { id, accept: true, route: true });
+      if (said(r, 'Accepted · GPS set')) { removeAsg(id); if (after) after(); }
+      else removeAsg(id);
+    }));
+    $$('[data-asg-no]', root).forEach((b) => b.onclick = (e) => busy(e.currentTarget, async () => {
+      const id = +b.dataset.asgNo;
+      const r = await call('assignReply', { id, accept: false });
+      said(r, 'Declined · dispatch was told'); removeAsg(id); if (after) after();
+    }));
+    $$('[data-asg-open]', root).forEach((b) => b.onclick = () => go('dispatch', +b.dataset.asgOpen));
+  }
+  function removeAsg(id) { $$(`[data-asg="${id}"]`).forEach((x) => x.remove()); }
+  // the MDT is open when the question comes: a banner on top of whatever page is up (the card waits for the MDT to close)
+  function topAsg(m) {
+    const main = $('.main'); if (!main || !m.call) return;
+    removeAsg(m.call.id);
+    const w = document.createElement('div');
+    w.innerHTML = asgBanner(m.call.id, { by: m.assign && m.assign.by, note: m.assign && m.assign.note, with: m.assign && m.assign.with, left: (m.assign && m.assign.secs) || 45 }, false);
+    const b = w.firstElementChild; b.classList.add('top');
+    main.insertBefore(b, main.children[1] || null);
+    wireAsg(b, () => { if (S.view === 'dispatch' && HOOK.dispatchRefresh) HOOK.dispatchRefresh(); });
+    toast(`📻 Dispatch assigned you call #${m.call.id}`, 'ok');
+  }
+  setInterval(() => $$('.asg-banner .ab-t').forEach((t) => { const n = Math.max(0, (+t.dataset.left || 0) - 1); t.dataset.left = n; t.textContent = n + 's'; if (n === 0) setTimeout(() => t.closest('.asg-banner') && t.closest('.asg-banner').remove(), 1500); }), 1000);
+  window.addEventListener('message', (e) => {
+    const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    if (!m || !S.open) return;
+    if (m.action === 'assigned') topAsg(m);
+    else if (m.action === 'assignGone') removeAsg(m.id);
+  });
+  M.asgBanner = asgBanner; M.wireAsg = wireAsg;
 
   // ================================================================ DISPATCH
   const D = { status: 'active', sel: null, list: [] };
@@ -80,7 +122,7 @@
     D.list = r.data.calls || [];
     if (D.status === 'active' && $('#d-n')) $('#d-n').textContent = D.list.length || '';
     box.innerHTML = D.list.length ? D.list.map((c) => `<div class="call res click p${c.priority}${c.kind === 'panic' ? ' is-panic' : ''}${c.critical && c.status !== 'closed' ? ' is-crit' : ''}${D.sel === c.id ? ' sel' : ''}" data-cpick="${c.id}">
-        <div class="c-top">${critTag(c)}${priPill(c.priority)}${kindTag(c.kind)}${escTag(c)}${iconOf(c)}<b class="c-title">#${c.id} ${esc(c.title)}</b>${repTag(c)}${bkTag(c)}<span class="hint c-age" data-age="${c.createdAt}">${ago(c.createdAt)}</span></div>
+        <div class="c-top">${critTag(c)}${priPill(c.priority)}${kindTag(c.kind)}${escTag(c)}${iconOf(c)}<b class="c-title">#${c.id} ${esc(c.title)}</b>${repTag(c)}${bkTag(c)}${c.assignedMe ? '<span class="asg-tag">📻 Assigned to you</span>' : ''}<span class="hint c-age" data-age="${c.createdAt}">${ago(c.createdAt)}</span></div>
         ${c.message ? `<div class="c-msg">${esc(c.message)}</div>` : ''}
         <div class="c-foot"><span class="hint">📍 ${esc(c.street || (c.x != null ? 'See the map' : 'No location'))}${c.radius ? ` · ~${c.radius} m search area` : ''}</span>${respTag(c)}<span class="spacer"></span>
           ${c.status === 'closed' ? outBadge(c.outcome) : (c.units.length ? c.units.map(unitChip).join('') : '<span class="pill warn">No units</span>')}
@@ -102,6 +144,7 @@
         <div class="row">${critTag(c)}${priPill(c.priority)}${kindTag(c.kind)}${escTag(c)}${repTag(c)}${respTag(c)}${active ? pill('Active', 'on') : pill('Closed', 'off') + outBadge(c.outcome, true)}<span class="spacer"></span><span class="hint">${dateTime(c.createdAt)} · ${ago(c.createdAt)}</span></div>
         <div class="v-title">${iconOf(c)}#${c.id} ${esc(c.title)}</div>
         ${bkBanner(c)}
+        ${c.assignedMe && active ? asgBanner(c.id, c.assignedMe, true) : ''}
         ${c.parent ? `<div class="link-call" data-gocall="${c.parent.id}">⤴ Backup for call <b>#${c.parent.id}</b> ${esc(c.parent.title || '')}${c.parent.status === 'closed' ? ' · closed' : ''}</div>` : ''}
         ${(c.backups || []).length ? `<div class="link-row">${c.backups.map((b) => `<span class="link-call small${b.status === 'closed' ? ' off' : ''}" data-gocall="${b.id}">🚨 Backup #${b.id} · P${b.priority}${b.status === 'closed' ? ' · closed' : ''}</span>`).join('')}</div>` : ''}
         ${c.message ? `<div class="c-say">“${esc(c.message)}”</div>` : ''}
@@ -124,6 +167,7 @@
     const reload = () => { dList(true); dDetail(id, true); };
     if (HOOK.callEmsWire) HOOK.callEmsWire(box, c, reload);   // 2.5.0
     if ($('#cd-route')) $('#cd-route').onclick = (e) => busy(e.currentTarget, async () => said(await call('callRoute', { id }), 'Waypoint set'));
+    wireAsg(box, reload);
     if ($('#cd-attach')) $('#cd-attach').onclick = (e) => busy(e.currentTarget, async () => { const x = await call('callAttach', { id, route: true }); if (said(x, x.ok && x.data.units > 1 ? 'Attached with your partner · GPS set' : 'Attached · GPS set')) reload(); });
     if ($('#cd-detach')) $('#cd-detach').onclick = (e) => busy(e.currentTarget, async () => { if (said(await call('callDetach', { id }), 'Detached')) reload(); });
     if ($('#cd-close')) $('#cd-close').onclick = () => closeForm(c, reload);
@@ -177,6 +221,7 @@
     });
   }
 
+  M.closeCallForm = (c, after) => closeForm(c, after);   // 2.7.0: the Dispatch center closes calls the same way
   function callForm() {
     let pri = 2;
     modal(`<div class="m-title">Log a call</div><p class="hint">For something you saw or were told in person. It is placed at your position and you are attached to it.</p>
@@ -659,7 +704,8 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cpTime = (t) => { try { return new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };   // 2.0.15
   const CODE = { '911': '911', '311': '311', panic: 'PANIC', officer: 'OFFICER', alert: 'ALERT', medical: 'MEDICAL', shots: 'SHOTS', theft: 'THEFT', backup: 'BACKUP',
-    robbery: 'ROBBERY', drugs: 'DRUGS', explosion: 'EXPLOSION', fight: 'FIGHT', suspicious: 'SUSPICIOUS', down: 'PERSON DOWN', speeding: 'SPEEDING' };
+    robbery: 'ROBBERY', drugs: 'DRUGS', explosion: 'EXPLOSION', fight: 'FIGHT', suspicious: 'SUSPICIOUS', down: 'PERSON DOWN', speeding: 'SPEEDING',
+    crash: 'CRASH', dispatch: 'DISPATCH' };   // 2.7.0
   // 2.0.7: suspect details on the card (one line of chips)
   const detChips = (d) => {
     if (!d || typeof d !== 'object') return '';
@@ -702,6 +748,14 @@
   const padHud = () => { const P = window.ESPad && window.ESPad.state(); return !!(P && P.pad && P.hints !== 'off'); };
   function keysHtml(m) {
     const c = m.call, k = m.keys || {};
+    // 2.7.0: dispatch assigned this unit: it answers first (Accept = attach + GPS, Decline = dispatch is told)
+    if (c.assigned && !c.closed) {
+      if (padHud() && k.pad) {
+        const g = window.ESPad.slotGlyphs(k.pad);
+        return `<div class="cp-keys asg pad"><span class="cp-k cp-go">${g}Accept + GPS</span><span class="cp-k cp-no">${g}<b class="cp-hold">hold</b>Decline</span></div>`;
+      }
+      return `<div class="cp-keys asg"><span class="cp-k cp-go"><kbd>${esc(keyName(k.attend || 'E'))}</kbd>Accept + GPS</span><span class="cp-k cp-no"><kbd>${esc(keyName(k.dismiss || 'DEL'))}</kbd>Decline</span></div>`;
+    }
     if (padHud() && k.pad) {
       const g = window.ESPad.slotGlyphs(k.pad);
       return `<div class="cp-keys pad">
@@ -730,7 +784,9 @@
     else if (m.state === 'closed' || c.closed) foot = `<div class="cp-flash off">${esc(m.note || ('Closed' + (c.outcome ? ' · ' + c.outcome : '')))}</div>`;
     else if (m.state === 'error') foot = `<div class="cp-flash bad">${esc(m.note || 'That did not work')}</div>`;
     else foot = keysHtml(m);
-    root.innerHTML = `<div class="cp-card cp-p${c.priority || 2}${panic ? ' panic' : ''}${c.critical && !c.closed ? ' crit' : ''} st-${state}${enter ? ' enter' : ''}">
+    const A = c.assigned && !c.closed && !m.state ? c.assigned : null;
+    root.innerHTML = `<div class="cp-card cp-p${c.priority || 2}${panic ? ' panic' : ''}${c.critical && !c.closed ? ' crit' : ''} st-${state}${A ? ' assigned' : ''}${enter ? ' enter' : ''}">
+      ${A ? `<div class="cp-asg"><span class="cp-asg-i">📻</span><div><b>Assignment from dispatch</b><span>${esc(A.by || 'Dispatch')} wants you on this call${A.with ? ` with <b>${esc(A.with)}</b>` : ''}</span>${A.note ? `<em>“${esc(A.note)}”</em>` : ''}</div><span class="cp-asg-t" data-left="${Math.round((m.left || 0) / 1000)}">${Math.round((m.left || 0) / 1000)}s</span></div>` : ''}
       <div class="cp-top">
         ${c.critical && !c.closed ? `<span class="cp-crit${c.alarm ? ' ring' : ''}" title="Critical: above P1">CRITICAL</span>` : ''}
         <span class="cp-code k-${esc(c.kind)}">${c.icon ? `<span class="cp-ico">${esc(c.icon)}</span>` : ''}${esc(CODE[c.kind] || 'CALL')}</span>
@@ -770,7 +826,7 @@
     const c = m.call, k = m.keys || {};
     // what changes the card's shape; units, distance and age do not
     const sig = [c.id, c.kind, c.priority, c.escalated || '', c.parentId || '', c.backup ? `${c.backup.at}:${c.backup.n}` : '', c.title, c.message, c.street, c.callerName, !!c.closed, c.outcome || '', !!c.mine, m.more || 0,
-      !!c.critical, c.icon || '', c.reports || 1, c.radius || 0, JSON.stringify(c.details || null), !!c.alarm,
+      !!c.critical, c.icon || '', JSON.stringify(c.assigned || null), c.reports || 1, c.radius || 0, JSON.stringify(c.details || null), !!c.alarm,
       m.state || '', m.note || '', k.attend, k.dismiss, k.recall, k.detach, k.pad || '', padHud()].join('|');
     const fresh = m.seq !== cur.seq || !root.querySelector('.cp-card');
     if (fresh) build(m, true);                 // a new call: build, slide in once, bar from full
@@ -782,6 +838,11 @@
     cur = { seq: m.seq, sig };
   }
 
+  // 2.7.0: the seconds left to answer an assignment tick down on the card
+  setInterval(() => {
+    const t = el && el.querySelector('.cp-asg-t'); if (!t) return;
+    const n = Math.max(0, (+t.dataset.left || 0) - 1); t.dataset.left = n; t.textContent = n + 's'; t.classList.toggle('low', n <= 10);
+  }, 1000);
   function live(m) {
     const root = box();
     if (m.seq !== cur.seq && cur.seq !== -1 && m.action === 'cpopLive') return;

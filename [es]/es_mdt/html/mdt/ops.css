@@ -434,3 +434,26 @@
 .cp-bk { margin: 3px 0 2px; padding: 4px 8px; border-radius: 7px; background: rgba(239,68,68,.16); border: 1px solid rgba(248,113,113,.45); color: #fee2e2; font-size: 12px; }
 .cb-bk { font-size: 10.5px; font-weight: 800; color: #fecaca; background: rgba(239,68,68,.22); padding: 1px 6px; border-radius: 5px; margin-left: 4px; }
 @keyframes bkPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* 2.7.0: an assignment from dispatch on the call card (Accept / Decline) */
+.cp-card.assigned { box-shadow: 0 0 0 2px rgba(56,189,248,.65), 0 18px 40px rgba(0,0,0,.45); }
+.cp-asg { display: flex; align-items: center; gap: 10px; margin: -2px -4px 10px; padding: 9px 11px; border-radius: 10px;
+  background: linear-gradient(90deg, rgba(14,165,233,.28), rgba(14,165,233,.10)); border: 1px solid rgba(56,189,248,.45); }
+.cp-asg-i { font-size: 20px; }
+.cp-asg > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cp-asg b { color: #e0f2fe; font-size: 13px; letter-spacing: .2px; }
+.cp-asg span { color: rgba(224,242,254,.85); font-size: 12px; }
+.cp-asg em { color: #bae6fd; font-size: 12px; font-style: normal; }
+.cp-asg-t { flex: 0 0 auto; min-width: 40px; text-align: center; padding: 4px 8px; border-radius: 999px; background: rgba(2,132,199,.45); color: #fff; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cp-asg-t.low { background: rgba(220,38,38,.6); }
+.cp-keys.asg .cp-go { color: #a7f3d0; font-weight: 700; }
+.cp-keys.asg .cp-no { color: #fecaca; }
+.cp-card.assigned .cp-bar i { background: linear-gradient(90deg, #38bdf8, #0ea5e9); }
+
+/* 2.7.0: the same question inside the MDT (banner) and on a call in the Dispatch tab */
+.asg-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(14,165,233,.22), rgba(14,165,233,.06)); border: 1px solid rgba(56,189,248,.45); }
+.asg-banner .ab-ico { font-size: 22px; }
+.asg-banner .li-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.asg-banner .ab-t { font-variant-numeric: tabular-nums; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(2,132,199,.4); }
+.asg-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(14,165,233,.22); color: #7dd3fc; border: 1px solid rgba(56,189,248,.4); }

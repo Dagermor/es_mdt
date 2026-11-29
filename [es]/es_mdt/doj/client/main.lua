@@ -85,10 +85,28 @@ for _, n in ipairs({ 'home', 'case', 'filingImage', 'noticeRead', 'pay', 'payFin
     'appeal', 'lawyers', 'hire', 'fire', 'publicDefender', 'records',
     'tickets', 'contest', 'impounds', 'impoundPay' }) do PUB[n] = true end   -- 2.1.0: tickets, contests, impounded vehicles
 
+-- 2.7.0: calls routed to the DOJ (the tablet's Calls page) go straight to the MDT's own callbacks ('mdt:<name>')
+local MDTPASS = { calls = true, call = true, callAttach = true, callDetach = true, callRoute = true, callNote = true, callClose = true, assignReply = true }
+
 RegisterNUICallback('call', function(d, cb)
     local name = type(d) == 'table' and d.name
     if not open then return cb({ ok = false, why = 'Closed' }) end
     local full
+    local mdtName = mode == 'tablet' and type(name) == 'string' and name:match('^mdt:(%a+)$')
+    if mdtName and MDTPASS[mdtName] then
+        CreateThread(function()
+            local data = type(d.data) == 'table' and d.data or {}
+            local res, why = wc():Callback('es_mdt:' .. mdtName, data)
+            if res == false or res == nil then cb({ ok = false, why = why or 'That did not work' }) else cb({ ok = true, data = res }) end
+            -- the call card's GPS / arrival follows an attach made here
+            local MC = ESPART('mdt') and ESPART('mdt').MDTC
+            if res and MC then
+                if (mdtName == 'callAttach' or (mdtName == 'assignReply' and data.accept and type(res) == 'table' and not res.declined)) and MC.onCallAttach then MC.onCallAttach(data.id, res)
+                elseif mdtName == 'callDetach' and MC.onCallDetach then MC.onCallDetach(data.id) end
+            end
+        end)
+        return
+    end
     if mode == 'tablet' and TABLET[name] then full = 'es_doj:' .. name
     elseif mode == 'portal' and PUB[name] then full = 'es_doj:pub:' .. name end
     if not full then return cb({ ok = false, why = 'Unknown call' }) end
@@ -113,6 +131,10 @@ end)
 
 RegisterNetEvent('es_doj:client:refresh', function(what)
     if open then SendNUIMessage({ action = 'refresh', what = what }) end
+end)
+-- 2.7.0: calls changed (the Calls page follows)
+RegisterNetEvent('es_mdt:client:refresh', function(what)
+    if open and mode == 'tablet' and (what == 'calls' or what == 'dispatch') then SendNUIMessage({ action = 'refresh', what = 'calls' }) end
 end)
 RegisterNetEvent('es_doj:client:notices', function()
     if open and mode == 'portal' then SendNUIMessage({ action = 'refresh', what = 'notices' }) end

@@ -8,7 +8,7 @@ lua54 'yes'
 name 'es_mdt'
 description 'Emergency services for WHIP: MDT, Departments and DOJ in one resource'
 author 'Rob'
-version '2.6.1'
+version '2.7.0'
 whip_requires '1.0'
 
 dependencies { 'oxmysql', 'whip_core' }   -- optional: es_jail (or any jail script), whip_evidence
@@ -44,6 +44,7 @@ server_scripts {
     'mdt/server/fetch.lua',
     'mdt/server/places.lua',       -- 2.0.8: named stores, banks and Vangelico for robbery alerts
     'mdt/server/ops.lua',
+    'mdt/server/dispatcher.lua',   -- 2.7.0: the Dispatch center (dispatch_manage: assign with accept, priority, routing to Police / EMS / DOJ, merge, log calls)
     'mdt/server/evidence.lua',
     'mdt/server/cases.lua',
     'mdt/server/whipev.lua',
@@ -53,7 +54,7 @@ server_scripts {
     'mdt/server/tickets.lua',      -- 2.1.0: roadside tickets, invoices, contests
     'mdt/server/impound.lua',      -- 2.1.0: impound, holds, the lot, tows
     'mdt/server/ems.lua',
-    'mdt/server/licenses.lua',     -- 2.6.0: driver licenses (the San Andreas DMV), points, the card item, addresses from owned homes          -- 2.5.0: the EMS side of the MDT (patients, incident reports, bills, deaths, stats)
+    'mdt/server/licenses.lua',     -- 2.6.0: driver licenses (the San Andreas County Clerk since 2.6.1), points, the card item, addresses from owned homes
     'mdt/server/testdata.lua',
     'mdt/server/main.lua',
     'doj/server/tables.lua',
@@ -129,6 +130,8 @@ files {
     'html/mdt/license.css',   -- 2.6.0: the driver license card, its viewer, the DMV desk, the MDT's license cards
     'html/mdt/license.js',
     'html/mdt/dmv.js',
+    'html/mdt/dispatcher.css',   -- 2.7.0: the Dispatch center
+    'html/mdt/dispatcher.js',
     'html/mdt/fonts/*',
     'html/img/items/*.webp',  -- 2.1.0: the paper ticket item's picture
     'html/mdt/img/*',         -- 2.0.9: the map picture (img/map.webp, or your own: Config.LiveMap.image)
@@ -145,4 +148,5 @@ files {
     'html/doj/portal.js',
     'html/doj/tickets.js',    -- 2.1.0: ticket contests (tablet), my tickets and impounded vehicles (portal)
     'html/doj/upload.js',
+    'html/doj/calls.js',      -- 2.7.0: calls dispatch sends to the DOJ
 }

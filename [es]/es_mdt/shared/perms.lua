@@ -100,3 +100,31 @@ if type(elist) == 'table' then
     for _, p in ipairs(EMS_NEW) do eg.perms[p.key] = p.level end
     D.PermissionGrants[#D.PermissionGrants + 1] = eg
 end
+
+-- 2.7.0: the Dispatch center. One permission, in EVERY department type (a dispatcher is a rank, not a department):
+-- law and EMS ranks from Sergeant (60) up get it once; new departments' ranks from 60 too. DOJ ranks can be given it in
+-- /departments > Ranks, but get none by default. A rank named "Dispatcher" can be made and ticked by hand.
+local DISP = { key = 'dispatch_manage', label = 'Dispatch center: assign units, set priority, route to Police / EMS / DOJ, merge and log calls' }
+local seenL = {}
+for _, t in ipairs({ 'police', 'sheriff', 'state', 'ems', 'doj' }) do
+    local list = D.Permissions[t]
+    if type(list) == 'table' and not seenL[list] then
+        seenL[list] = true
+        local have = false
+        for _, p in ipairs(list) do if type(p) == 'table' and p.key == DISP.key then have = true end end
+        if not have then list[#list + 1] = { key = DISP.key, label = DISP.label } end
+    end
+end
+for _, fam in ipairs({ 'law', 'ems' }) do
+    local rr = type(D.DefaultRankPermissions) == 'table' and D.DefaultRankPermissions[fam]
+    if type(rr) == 'table' then
+        for _, rule in ipairs(rr) do
+            if type(rule) == 'table' and type(rule.perms) == 'table' and (tonumber(rule.min) or 0) >= 60 then
+                local h = false
+                for _, k in ipairs(rule.perms) do if k == DISP.key then h = true end end
+                if not h then rule.perms[#rule.perms + 1] = DISP.key end
+            end
+        end
+    end
+end
+D.PermissionGrants[#D.PermissionGrants + 1] = { id = 'mdt270_dispatch', perms = { dispatch_manage = 60 }, types = { police = true, sheriff = true, state = true, ems = true } }

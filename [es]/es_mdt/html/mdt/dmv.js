@@ -1,4 +1,4 @@
-// es_mdt 2.6.0: the San Andreas DMV desk (a whip_jobs "DMV desk" spot, or Config.Licenses.desks). A new license or class
+// es_mdt 2.6.0: the license counter (2.6.1: run by the San Andreas County Clerk: the whip_jobs "County clerk window" or an older "DMV desk" spot, or Config.Licenses.desks). A new license or class
 // (with the written test when the class asks for one), renew, a new card, the address (a home they own, picked from a list).
 // The card on the left is a live preview of what they get. Controller: every choice is a button (html/pad.js rings them).
 (function () {
@@ -81,7 +81,7 @@
     const pts = s.points || { total: 0 }, max = Math.max(1, pts.suspendAt || 12);
     D.root.innerHTML = `<div class="dmv-in"><div class="dmv-left"><div class="dmv-cardwrap">${card(preview())}</div>
         <div class="dmv-cap">${s.license ? 'Preview of your card' : 'Preview: your number is given when it is printed'}</div></div>
-      <div class="dmv-side"><div class="slv-h"><div class="slv-ico">DMV</div><div><div class="slv-t">San Andreas DMV</div><div class="slv-s">${esc(s.desk || 'Driver licenses')} · ${esc(s.name || '')}</div></div><button class="dmv-x" data-close title="Close">✕</button></div>
+      <div class="dmv-side"><div class="slv-h"><div class="slv-ico">SA</div><div><div class="slv-t">County Clerk · Driver licenses</div><div class="slv-s">${esc(s.desk || 'Driver licenses')} · ${esc(s.name || '')}</div></div><button class="dmv-x" data-close title="Close">✕</button></div>
         <div class="dmv-status"><span class="slv-pill ${st[1]}"><i></i>${esc(st[0])}</span>
           ${s.license ? `<span>${esc(s.license.number)} · class ${esc(s.license.classes)} · expires ${d8(s.license.expiresAt)}</span>` : '<span>No license on record yet</span>'}</div>
         ${s.status === 'suspended' ? `<div class="slv-why"><b>Suspended</b>${s.license.reason ? ': ' + esc(s.license.reason) : ''}.${s.license.suspendedUntil ? ' Valid again on <b>' + d8(s.license.suspendedUntil) + '</b>.' : ''} You can still get a new card.</div>` : ''}
@@ -140,7 +140,7 @@
   }
   function testDraw() {
     const T = D.test, q = T.q[T.i];
-    D.root.innerHTML = `<div class="dmv-test"><div class="slv-h"><div class="slv-ico">DMV</div><div><div class="slv-t">Written test</div><div class="slv-s">Question ${T.i + 1} of ${T.q.length} · ${T.pass} right to pass</div></div><button class="dmv-x" data-close>✕</button></div>
+    D.root.innerHTML = `<div class="dmv-test"><div class="slv-h"><div class="slv-ico">SA</div><div><div class="slv-t">Written test</div><div class="slv-s">Question ${T.i + 1} of ${T.q.length} · ${T.pass} right to pass</div></div><button class="dmv-x" data-close>✕</button></div>
       <div class="dmv-prog">${T.q.map((_, i) => `<i class="${i < T.i ? 'done' : i === T.i ? 'now' : ''}"></i>`).join('')}</div>
       <div class="dmv-q">${esc(q.q)}</div><div class="dmv-ans">${q.a.map((a, i) => `<button data-ans="${i + 1}"><b>${'ABC'[i] || i + 1}</b>${esc(a)}</button>`).join('')}</div></div>`;
     D.root.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => testAnswer(+b.dataset.ans));

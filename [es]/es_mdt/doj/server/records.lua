@@ -160,6 +160,12 @@ local function personView(c, cid)
     for _, l in ipairs(p.lawyers) do l.name = names[l.charId] end
     p.canSeal = (c.staff or c.r.seal or c.r.judge) and not c.readOnly
     p.canDl = (c.staff or c.r.judge) and not c.readOnly and p.dl ~= nil and p.dl.status ~= 'none'
+    -- 2.6.1: the County Clerk issues, renews and replaces driver licenses (clerks and judges)
+    p.canDlClerk = (c.staff or c.r.clerk or c.r.judge) and not c.readOnly and p.dl ~= nil
+    if p.canDlClerk then
+        local okC, cls = pcall(function() return exports.es_mdt:GetLicenseClasses() end)
+        p.dlClasses = okC and cls or {}
+    end
     p.canCharge = (c.r.cases or c.r.prosecutor or c.r.judge) and not c.readOnly
     return p
 end
@@ -217,6 +223,25 @@ function DOJ.registerRecords()
             or act == 'revoke' and 'revoked' or 'reinstated', reason), nil, 'record', c.charId)
         DOJ.refresh('records')
         return true
+    end)
+
+    -- 2.6.1: the County Clerk's license counter on the tablet: issue (classes), renew, new card. The card goes to the holder.
+    cb('dlClerk', { role = { 'clerk', 'judge' }, write = true, rate = 1500, burst = 3, why = 'Only the County Clerk or a judge does driver licenses here' }, function(c, d)
+        local cid = id(d.charId)
+        if not cid then return false, 'Pick a person' end
+        local act = DOJ.oneOf(d.act, { 'issue', 'renew', 'replace' }, nil)
+        if not act then return false, 'issue, renew or replace' end
+        local classes = {}
+        if type(d.classes) == 'table' then for _, k in ipairs(d.classes) do if type(k) == 'string' and k:match('^%u$') then classes[#classes + 1] = k end end end
+        local by = { charId = c.charId, name = ('%s (County Clerk)'):format(c.name or 'Clerk') }
+        local ok, res, err = pcall(function() return exports.es_mdt:ClerkDriverLicense(cid, act, classes, by, str(d.note, 200)) end)
+        if not ok then return false, 'The MDT did not answer' end
+        if not res then return false, err or 'Not changed' end
+        DOJ.notice(cid, 'Driver license', act == 'issue' and ('The County Clerk issued your driver license %s (class %s).'):format(res.number or '', res.classes or '')
+            or act == 'renew' and ('The County Clerk renewed your driver license %s.'):format(res.number or '')
+            or ('The County Clerk printed a new card for driver license %s.'):format(res.number or ''), nil, 'record', c.charId)
+        DOJ.refresh('records')
+        return { card = res.card }
     end)
 
     cb('recordSeal', { role = { 'seal', 'judge' }, write = true, why = 'Only judges and the records office seal records' }, function(c, d)

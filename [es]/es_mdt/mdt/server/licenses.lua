@@ -1,4 +1,4 @@
-local _ENV = ESAPP('mdt'); -- es_mdt 2.6.0: driver licenses (the San Andreas DMV).
+local _ENV = ESAPP('mdt'); -- es_mdt 2.6.0: driver licenses (2.6.1: issued by the San Andreas County Clerk).
 -- One license per character (es_mdt_dl) with one or more classes (C car, M motorcycle, B and A commercial). The card is
 -- an item (es_mdt_license, it fits in the wallet): use it to see it, show it to the people next to you. The card in the
 -- pocket carries a snapshot (number, classes, dates, the address it was printed with); its status is always read live,
@@ -6,7 +6,7 @@ local _ENV = ESAPP('mdt'); -- es_mdt 2.6.0: driver licenses (the San Andreas DMV
 -- Points: every citation and report charge whose penal code is in Config.Licenses.points counts for pointsWindowDays
 -- (voided tickets, dismissed contests and expunged reports do not), plus points an officer or a judge added by hand.
 -- Too many: suspended for suspendDays by itself. The address is the holder's primary home, a whip_core property they own.
--- DMV desks are whip_jobs "DMV desk" spots (es_mdt checks the player is at one). Loaded before server/main.lua.
+-- License counters: whip_jobs "County clerk window" spots and the older "DMV desk" spots (es_mdt checks the player is at one). Loaded before server/main.lua.
 local WC = exports.whip_core
 MDT = MDT or {}
 
@@ -74,7 +74,7 @@ local function statusOf(row)
     if not row then return 'none' end
     if row.status == 'suspended' and row.suspendedUntil and row.suspendedUntil <= now() then
         MySQL.update.await("UPDATE `es_mdt_dl` SET `status` = 'valid', `suspendedUntil` = NULL, `statusReason` = NULL WHERE `id` = ? AND `status` = 'suspended'", { row.id })
-        logDl(row.id, { name = 'San Andreas DMV' }, 'reinstate', 'The suspension ended')
+        logDl(row.id, { name = 'San Andreas County Clerk' }, 'reinstate', 'The suspension ended')
         row.status, row.suspendedUntil, row.statusReason = 'valid', nil, nil
         CreateThread(function() if syncCard then syncCard(row.charId) end end)
     end
@@ -227,9 +227,9 @@ local function cardView(row, meta, opts)
     elseif not current then v.status = 'replaced' end
     if row and v.status == 'suspended' then
         v.stampSub = row.suspendedUntil and ('UNTIL ' .. d8(row.suspendedUntil)) or 'UNTIL FURTHER NOTICE'
-        v.banner = row.statusReason and ('SUSPENDED · ' .. tostring(row.statusReason):upper():sub(1, 60)) or 'DRIVING PRIVILEGE SUSPENDED · SAN ANDREAS DMV'
-    elseif v.status == 'revoked' then v.banner = 'DRIVING PRIVILEGE REVOKED · SAN ANDREAS DMV'
-    elseif v.status == 'expired' then v.banner = 'EXPIRED · RENEW AT ANY SAN ANDREAS DMV'
+        v.banner = row.statusReason and ('SUSPENDED · ' .. tostring(row.statusReason):upper():sub(1, 60)) or 'DRIVING PRIVILEGE SUSPENDED · SA COUNTY CLERK'
+    elseif v.status == 'revoked' then v.banner = 'DRIVING PRIVILEGE REVOKED · SA COUNTY CLERK'
+    elseif v.status == 'expired' then v.banner = 'EXPIRED · RENEW AT THE COUNTY CLERK'
     elseif v.status == 'replaced' then v.banner = 'VOID · THIS CARD WAS REPLACED'
     elseif v.status == 'void' then v.banner = 'VOID · NO SUCH LICENSE ON RECORD' end
     if opts.photo ~= false and v.charId then v.photo = photoOf(v.charId) end
@@ -266,7 +266,7 @@ local function tell(cid, text, kind)
     if MDT.notifyChar then pcall(MDT.notifyChar, cid, text, kind or 'info') end
 end
 local function textHolder(cid, body)
-    if MDT.text then pcall(MDT.text, cid, body, { kind = 'notice', title = 'San Andreas DMV' }) end
+    if MDT.text then pcall(MDT.text, cid, body, { kind = 'notice', title = 'SA County Clerk' }) end
 end
 
 --- to: 'suspended' | 'revoked' | 'valid'. days (suspended only; 0/nil = until reinstated). by = { charId, name }
@@ -274,7 +274,7 @@ local function setStatus(cid, to, days, reason, by, fromPoints)
     local row = rowOf(cid)
     if not row then return false, 'They have no driver license' end
     reason = tostring(reason or ''):gsub('[%c]', ' '):sub(1, 200)
-    by = by or { name = 'San Andreas DMV' }
+    by = by or { name = 'San Andreas County Clerk' }
     if to == 'suspended' then
         if row.status == 'revoked' then return false, 'The license is revoked (reinstate it first)' end
         days = math.max(0, math.floor(tonumber(days) or 0))
@@ -283,21 +283,21 @@ local function setStatus(cid, to, days, reason, by, fromPoints)
             `statusBy` = ?, `pointsFrom` = IF(?, NOW(), `pointsFrom`) WHERE `id` = ?]], { untilTs, untilTs, reason, by.name, fromPoints and 1 or 0, row.id })
         logDl(row.id, by, 'suspend', (days > 0 and ('%d day(s). '):format(days) or 'Until reinstated. ') .. reason)
         tell(cid, ('Your driver license was suspended%s.'):format(days > 0 and (' for %d day(s)'):format(days) or ''), 'error')
-        textHolder(cid, ('SAN ANDREAS DMV: your driver license %s is SUSPENDED%s. %s Driving while suspended is a crime.'):format(row.number,
+        textHolder(cid, ('SA COUNTY CLERK: your driver license %s is SUSPENDED%s. %s Driving while suspended is a crime.'):format(row.number,
             days > 0 and (' until ' .. d8(untilTs)) or ' until further notice', reason ~= '' and ('Reason: ' .. reason .. '.') or ''))
     elseif to == 'revoked' then
         MySQL.update.await([[UPDATE `es_mdt_dl` SET `status` = 'revoked', `suspendedUntil` = NULL, `statusReason` = NULLIF(?,''), `statusBy` = ? WHERE `id` = ?]],
             { reason, by.name, row.id })
         logDl(row.id, by, 'revoke', reason)
         tell(cid, 'Your driver license was revoked.', 'error')
-        textHolder(cid, ('SAN ANDREAS DMV: your driver license %s is REVOKED. %s'):format(row.number, reason ~= '' and ('Reason: ' .. reason .. '.') or ''))
+        textHolder(cid, ('SA COUNTY CLERK: your driver license %s is REVOKED. %s'):format(row.number, reason ~= '' and ('Reason: ' .. reason .. '.') or ''))
     elseif to == 'valid' then
         if row.status == 'valid' then return false, 'The license is not suspended or revoked' end
         MySQL.update.await([[UPDATE `es_mdt_dl` SET `status` = 'valid', `suspendedUntil` = NULL, `statusReason` = NULL, `statusBy` = ?, `pointsFrom` = NOW() WHERE `id` = ?]],
             { by.name, row.id })
         logDl(row.id, by, 'reinstate', reason)
         tell(cid, 'Your driver license is valid again.', 'success')
-        textHolder(cid, ('SAN ANDREAS DMV: your driver license %s is valid again.'):format(row.number))
+        textHolder(cid, ('SA COUNTY CLERK: your driver license %s is valid again.'):format(row.number))
     else return false, 'Unknown status' end
     CreateThread(function() syncCard(cid) end)
     if MDT.refresh then pcall(MDT.refresh, 'people') end
@@ -313,7 +313,7 @@ local function checkPoints(cid)
     local p = pointsOf(cid, row)
     if p.total >= at then
         setStatus(cid, 'suspended', math.floor(tonumber(L().suspendDays) or 7),
-            ('%d points in %d days'):format(p.total, p.window), { name = 'San Andreas DMV (points)' }, true)
+            ('%d points in %d days'):format(p.total, p.window), { name = 'San Andreas County Clerk (points)' }, true)
     end
 end
 MDT.dlCheckPoints = checkPoints
@@ -412,30 +412,37 @@ local function posOf(src)
     if not ped or ped == 0 then return nil end
     return GetEntityCoords(ped)
 end
---- the DMV desk the player stands at: { label } or nil, why
+--- the license counter the player stands at: { label, office } or false, why.
+--- 2.6.1: the County Clerk runs licenses: a whip_jobs "County clerk window" (court_clerk) spot, or an older "DMV desk" spot (dmv).
+local SPOT_TYPES = { 'court_clerk', 'dmv', 'court' }
+local NOT_HERE = 'Driver licenses are done at the County Clerk window'
 local function deskOf(src, ref)
     local p = posOf(src)
-    if not p then return false, 'You are not at a DMV desk' end
+    if not p then return false, NOT_HERE end
     ref = type(ref) == 'table' and ref or {}
     local jr = jobsRes()
     if jr then
-        local ok, spots = pcall(function() return exports[jr]:GetSpots('dmv') end)
-        if ok and type(spots) == 'table' then
-            for _, s in ipairs(spots) do
-                local d = #(p - vector3(s.x + 0.0, s.y + 0.0, s.z + 0.0))
-                if d <= 6.0 and (not ref.station or (tonumber(ref.station) == tonumber(s.station) and tostring(ref.spot) == tostring(s.id))) then
-                    local lab = (s.label and s.label ~= '' and s.label) or s.stationName or 'DMV'
-                    return { label = lab, office = (s.stationName or lab):upper():sub(1, 40) }
+        for _, t in ipairs(SPOT_TYPES) do
+            local ok, spots = pcall(function() return exports[jr]:GetSpots(t) end)
+            if ok and type(spots) == 'table' then
+                for _, s in ipairs(spots) do
+                    local d = #(p - vector3(s.x + 0.0, s.y + 0.0, s.z + 0.0))
+                    if d <= 6.0 and (not ref.station or (tonumber(ref.station) == tonumber(s.station) and tostring(ref.spot) == tostring(s.id))) then
+                        local lab = (s.label and s.label ~= '' and s.label) or s.stationName or 'County Clerk'
+                        return { label = lab, office = (s.stationName or lab):upper():sub(1, 40) }
+                    end
                 end
             end
         end
     end
-    for _, D in ipairs(L().desks or {}) do
+    local desks = L().desks
+    if type(desks) ~= 'table' or #desks == 0 then desks = (Config.Courthouse or {}).desks or {} end
+    for _, D in ipairs(desks) do
         if D.coords and #(p - vector3(D.coords.x, D.coords.y, D.coords.z)) <= 5.0 then
-            return { label = D.label or 'DMV', office = (D.office or L().office or 'SAN ANDREAS'):upper():sub(1, 40) }
+            return { label = D.label or 'County Clerk', office = (D.office or L().office or 'SAN ANDREAS'):upper():sub(1, 40) }
         end
     end
-    return false, 'You are not at a DMV desk'
+    return false, NOT_HERE
 end
 
 -- ---------------------------------------------------------------- the written test (per source, in memory)
@@ -576,7 +583,7 @@ function MDT.registerLicenses()
 
     -- ---------------------------------------------------------------- the DMV desk
     Whip.core:SecureCallback('es_mdt:dmvOpen', { rateLimit = 1500, burst = 3, sheet = 'light', params = { { 'd', 'any' } } }, function(source, player, d)
-        if L().enabled == false then return false, 'The DMV is closed' end
+        if L().enabled == false then return false, 'The County Clerk is closed' end
         local desk, why = deskOf(source, type(d) == 'table' and d.ref or nil)
         if not desk then return false, why end
         return dmvState(source, player.charId, desk)
@@ -599,14 +606,14 @@ function MDT.registerLicenses()
     -- action: 'new' (classes) | 'class' (classes) | 'renew' | 'replace' | 'address' (a new card with the current home)
     Whip.core:SecureCallback('es_mdt:dmvBuy', { rateLimit = 3000, burst = 2, sheet = 'light', params = { { 'd', 'any' } } }, function(source, player, d)
         d = type(d) == 'table' and d or {}
-        if L().enabled == false then return false, 'The DMV is closed' end
+        if L().enabled == false then return false, 'The County Clerk is closed' end
         local desk, why = deskOf(source, d.ref)
         if not desk then return false, why end
         local cid = player.charId
         local method = d.method == 'bank' and 'bank' or 'cash'
         local okMethod = false
         for _, mth in ipairs(L().payMethods or { 'cash', 'bank' }) do if mth == method then okMethod = true end end
-        if not okMethod then return false, 'The DMV does not take that' end
+        if not okMethod then return false, 'The clerk does not take that' end
         -- the home on the card: one they own (picked here, never typed)
         if d.propertyId ~= nil then
             local pid = tonumber(d.propertyId)
@@ -615,12 +622,12 @@ function MDT.registerLicenses()
             for _, v in ipairs(props.owned) do if v.id == pid then owns = true end end
             if pid and owns then
                 MySQL.update.await('INSERT INTO `es_mdt_residence` (`charId`,`propertyId`,`setBy`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `propertyId` = VALUES(`propertyId`), `setBy` = VALUES(`setBy`)',
-                    { cid, pid, 'DMV' })
+                    { cid, pid, 'County Clerk' })
             elseif pid then return false, 'You do not own that property' end
         end
         local row = rowOf(cid)
         local st = statusOf(row)
-        local by = { charId = cid, name = 'San Andreas DMV · ' .. desk.label }
+        local by = { charId = cid, name = 'County Clerk · ' .. desk.label }
         local action = tostring(d.action or '')
         local fee, label, want = 0, '', nil
         if action == 'new' or action == 'class' then
@@ -754,7 +761,7 @@ function MDT.registerLicenses()
 end
 
 -- ---------------------------------------------------------------- exports (es_mdt's DOJ, other scripts)
-local function byOf(by) if type(by) == 'table' then return by end return { name = by and tostring(by) or 'San Andreas DMV' } end
+local function byOf(by) if type(by) == 'table' then return by end return { name = by and tostring(by) or 'San Andreas County Clerk' } end
 exports('GetDriverLicense', function(charId)
     local cid = tonumber(charId)
     if not cid then return nil end
@@ -778,5 +785,49 @@ exports('AddLicensePoints', function(charId, points, note, by)
     checkPoints(cid)
     return true
 end)
+--- 2.6.1: the County Clerk at the DOJ tablet. act = 'issue' (classes: 'CM' or { 'C', 'M' }) | 'renew' | 'replace'.
+--- The clerk decides on the written test; a class still needs the class it builds on. The new card goes to the holder when online.
+exports('ClerkDriverLicense', function(charId, act, classes, by, note)
+    local cid = tonumber(charId) and math.floor(tonumber(charId))
+    if not cid or not nameOf(cid) then return false, 'No such person' end
+    if L().enabled == false then return false, 'Driver licenses are off' end
+    by = byOf(by)
+    note = note and tostring(note):sub(1, 200) or nil
+    if note == '' then note = nil end
+    local row = rowOf(cid)
+    local st = statusOf(row)
+    local res, why
+    if act == 'issue' then
+        local want = classSet(type(classes) == 'table' and table.concat(classes) or tostring(classes or ''))
+        if not next(want) then return false, 'Pick at least one class' end
+        local have = row and classSet(row.classes) or {}
+        local _, defs = classDefs()
+        local add = {}
+        for k in pairs(want) do if not have[k] then add[k] = true end end
+        if not next(add) then return false, 'They already hold those classes' end
+        for k in pairs(add) do
+            local def = defs[k]
+            if def and def.requires and not have[def.requires] and not want[def.requires] then
+                return false, ('%s needs %s first'):format(def.label, (defs[def.requires] or {}).label or def.requires)
+            end
+        end
+        if st == 'suspended' or st == 'revoked' then return false, 'The license is ' .. st .. ': a judge reinstates it first' end
+        res, why = issue(cid, classStr(add), by, nil, note or 'County Clerk')
+    elseif act == 'renew' or act == 'replace' then
+        if not row then return false, 'No license on record: issue one' end
+        if st == 'revoked' then return false, 'The license is revoked' end
+        if act == 'renew' then res, why = renew(row, by, nil) else res, why = replace(row, by, nil, note or 'New card (County Clerk)') end
+    else return false, 'issue, renew or replace' end
+    if not res then return false, why end
+    local on = MDT.onlineByChar and MDT.onlineByChar()[cid]
+    local src = type(on) == 'table' and on.source or on
+    local gave = false
+    if src then gave = giveCard(src, res, 'Driver license (County Clerk)') and true or false end
+    tell(cid, act == 'issue' and 'The County Clerk issued your driver license.' or act == 'renew' and 'The County Clerk renewed your driver license.'
+        or 'The County Clerk printed you a new driver license card.', 'success')
+    return { number = res.number, classes = res.classes, card = gave }
+end)
+--- 2.6.1: the class list (key, label, needs) for other screens
+exports('GetLicenseClasses', function() local out = classDefs() return out end)
 --- the primary residence (a property the character owns) or nil
 exports('GetResidence', function(charId) return addrSnap(primaryOf(tonumber(charId) or 0)) end)

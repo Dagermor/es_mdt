@@ -1,5 +1,13 @@
 # Changelog
 
+## es_mdt 2.6.1 (2026-11-29)
+
+- **Driver licenses are run by the San Andreas County Clerk**, not a separate DMV. The courthouse clerk window gets a "Driver licenses" option (new, add a class, renew, replace, new address, written test), with **whip_jobs 0.7.1**. Spots placed as the 0.7.0 "DMV desk" keep working (now "County clerk: license counter").
+- **DOJ clerks** (`doj_clerk`) and judges issue, add a class, renew and print a new card from the DOJ tablet (a person → Lawyers and licenses → County Clerk). Suspend, revoke and reinstate stay with judges (court order) and officers.
+- The card reads "Office of the County Clerk · State of San Andreas"; texts, banners and the license history say SA County Clerk. The card look is unchanged. New item picture.
+- New exports `ClerkDriverLicense` and `GetLicenseClasses`; client `OpenClerkLicenses` (`OpenDmv` still works).
+- Fixed: when `mdt/config.lua` has no `Config.Licenses` (an older config), the built-in classes now have every value, so the Classes list shows in `/whip` → Settings.
+
 ## es_mdt 2.6.0 (2026-11-29)
 
 - **Driver licenses (San Andreas DMV).** A license card item players carry (`es_mdt_license`): look at it with a live photo, flip it, or show it to players next to you. Officers on duty who are shown one can run it in the MDT (G / D-pad left).

@@ -605,15 +605,17 @@ Config.EMS = {
     autopsyDays    = 60,    -- death records can link post-mortem reports (whip_evidence) uploaded this many days back
 }
 
--- 2.6.0: driver licenses (San Andreas DMV). One license per character, with one or more classes. The card is an item
--- (es_mdt_license): use it to look at it, show it to someone close. A DMV desk is a whip_jobs station spot ("DMV desk",
--- /w -> Stations); `desks` below are only used on a server without whip_jobs. Citations and report charges carry points
+-- 2.6.0: driver licenses, issued by the San Andreas County Clerk (2.6.1). One license per character, with one or more
+-- classes. The card is an item (es_mdt_license): use it to look at it, show it to someone close. Licenses are done at
+-- the County Clerk window: the whip_jobs "County clerk window" spot of the courthouse (an older "DMV desk" spot still
+-- works), /w -> Stations; `desks` below are only used on a server without whip_jobs. DOJ clerks can also issue, renew
+-- and replace from the DOJ tablet. Citations and report charges carry points
 -- (by penal code), and too many points in `pointsWindowDays` suspend the license for `suspendDays` by themselves.
 -- The address on the card is the holder's primary home: a property they own (whip_core properties), never typed in.
 Config.Licenses = {
     enabled          = true,
-    authority        = 'San Andreas Department of Motor Vehicles',
-    office           = 'LOS SANTOS · DAVIS',      -- printed on the card (the desk's label wins when it has one)
+    authority        = 'San Andreas County Clerk',
+    office           = 'LOS SANTOS · ROCKFORD HILLS',      -- printed on the card (the desk's label wins when it has one)
     validDays        = 90,                         -- a card is good for this many (real) days
     renewDays        = 14,                         -- renew this close to the expiry date (or after it)
     renewFee         = 250,
@@ -651,7 +653,7 @@ Config.Licenses = {
         { q = 'You hit a parked car on Vinewood Blvd. You…', a = { 'Leave quickly', 'Stop and report it', 'Blame the other car' }, ok = 2 },
         { q = 'Before you pull out from the kerb you…', a = { 'Check your mirrors and signal', 'Floor it', 'Close your eyes' }, ok = 1 },
     },
-    desks = {                    -- without whip_jobs only (with it: a "DMV desk" spot in /w -> Stations)
-        { label = 'DMV · Davis', coords = vector3(-544.9, -204.4, 38.2) },
+    desks = {                    -- without whip_jobs only (with it: the courthouse "County clerk window" spot in /w -> Stations)
+        { label = 'County Clerk · Driver licenses', coords = vector3(-544.9, -204.4, 38.2) },   -- the courthouse clerk window
     },
 }

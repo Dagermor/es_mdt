@@ -63,12 +63,12 @@ do
     for k, v in pairs({ enabled = true, payout = 150, payFrom = 'department', cooldownSec = 120, perShift = 10, ownerRange = 60.0 }) do if I.unowned[k] == nil then I.unowned[k] = v end end
     fill('Texts', { enabled = true, sender = 'San Andreas Gov', loreKey = 'es_mdt_gov' })
     -- 2.6.0: driver licenses (a config.lua from before 2.6.0 has none)
-    fill('Licenses', { enabled = true, authority = 'San Andreas Department of Motor Vehicles', office = 'LOS SANTOS · DAVIS', validDays = 90, renewDays = 14,
+    fill('Licenses', { enabled = true, authority = 'San Andreas County Clerk', office = 'LOS SANTOS · ROCKFORD HILLS', validDays = 90, renewDays = 14,
         renewFee = 250, replaceFee = 100, payMethods = { 'cash', 'bank' }, showRange = 3.0, showSeconds = 15, pointsWindowDays = 30, suspendAt = 12, suspendDays = 7,
-        classes = { { key = 'C', label = 'Class C', desc = 'Cars, pickups, vans and SUVs', fee = 500, test = true },
-            { key = 'M', label = 'Class M', desc = 'Motorcycles and scooters', fee = 350, test = true },
-            { key = 'B', label = 'Class B', desc = 'Buses and box trucks', fee = 1000, requires = 'C' },
-            { key = 'A', label = 'Class A', desc = 'Semi trucks and trailers', fee = 1500, requires = 'B' } },
+        classes = { { key = 'C', label = 'Class C', desc = 'Cars, pickups, vans and SUVs', fee = 500, test = true, requires = '' },
+            { key = 'M', label = 'Class M', desc = 'Motorcycles and scooters', fee = 350, test = true, requires = '' },
+            { key = 'B', label = 'Class B', desc = 'Buses and box trucks', fee = 1000, test = false, requires = 'C' },
+            { key = 'A', label = 'Class A', desc = 'Semi trucks and trailers', fee = 1500, test = false, requires = 'B' } },
         points = { { code = 'I-101', points = 1 }, { code = 'I-102', points = 2 }, { code = 'I-103', points = 4 }, { code = 'I-104', points = 2 },
             { code = 'I-106', points = 2 }, { code = 'I-107', points = 1 }, { code = 'I-108', points = 1 }, { code = 'M-201', points = 6 },
             { code = 'M-202', points = 4 }, { code = 'F-301', points = 12 }, { code = 'F-302', points = 12 } },
@@ -437,8 +437,8 @@ Whip.configPage({
             restart({ key = 'Impound.command', type = 'string', maxLen = 20, pattern = '^[%w_]+$', patternWhy = 'a command name', label = 'Street impound command' }),
         } },
         { id = 'licenses', label = 'Driver licenses', settings = {
-            { key = 'Licenses.enabled', type = 'bool', label = 'Driver licenses (San Andreas DMV)',
-              help = 'The card item, the DMV desk (a whip_jobs "DMV desk" spot: /w > Stations), points, and the license on the MDT. Permission: "Weapon & driver licenses" on the ranks.' },
+            { key = 'Licenses.enabled', type = 'bool', label = 'Driver licenses (San Andreas County Clerk)',
+              help = 'The card item, the County Clerk window (the courthouse "County clerk window" spot in whip_jobs: /w > Stations), points, and the license on the MDT. Officers: "Weapon & driver licenses" on the ranks. DOJ clerks issue, renew and replace from the DOJ tablet.' },
             { key = 'Licenses.classes', type = 'records', unique = 'key', maxItems = 8, label = 'Classes', shownWhen = on('Licenses.enabled'),
               help = 'One letter each. "Needs" = another class they must hold first. "Test" = the written test first.',
               fields = {
@@ -454,7 +454,7 @@ Whip.configPage({
             { key = 'Licenses.renewFee', type = 'int', min = 0, max = 100000, unit = '$', label = 'Renewal fee', shownWhen = on('Licenses.enabled') },
             { key = 'Licenses.replaceFee', type = 'int', min = 0, max = 100000, unit = '$', label = 'New card (lost, or a new address)', shownWhen = on('Licenses.enabled') },
             { key = 'Licenses.payMethods', type = 'list', item = { type = 'enum', options = { { value = 'cash', label = 'Cash' }, { value = 'bank', label = 'Bank' } } },
-              label = 'The DMV takes', shownWhen = on('Licenses.enabled') },
+              label = 'The clerk takes', shownWhen = on('Licenses.enabled') },
             { key = 'Licenses.test.enabled', type = 'bool', label = 'Written test for a class marked "Test"', shownWhen = on('Licenses.enabled') },
             { key = 'Licenses.test.questions', type = 'int', min = 1, max = 20, label = 'Questions in a test', shownWhen = on('Licenses.test.enabled') },
             { key = 'Licenses.test.pass', type = 'int', min = 1, max = 20, label = 'Right answers to pass', shownWhen = on('Licenses.test.enabled') },

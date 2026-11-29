@@ -66,7 +66,7 @@
       <path d="M0 500 Q140 470 300 492 T620 480 T856 470 V540 H0Z" fill="rgba(27,58,107,.12)"/>
       ${palm(640, 190, 1.1)}${palm(700, 150, .85)}${palm(808, 210, 1.2)}</svg></div>`;
   }
-  const micro = 'SAN ANDREAS · DEPARTMENT OF MOTOR VEHICLES · LOS SANTOS · BLAINE COUNTY · SAN FIERRO · LAS VENTURAS · '.repeat(4);
+  const micro = 'SAN ANDREAS · OFFICE OF THE COUNTY CLERK · LOS SANTOS · BLAINE COUNTY · SAN FIERRO · LAS VENTURAS · '.repeat(4);
   const CLASS_TITLE = { C: 'DRIVER LICENSE', M: 'MOTORCYCLE LICENSE', A: 'COMMERCIAL LICENSE', B: 'COMMERCIAL LICENSE' };
 
   function card(d) {
@@ -77,14 +77,14 @@
     if (st !== 'valid') {
       const W = { suspended: 'SUSPENDED', revoked: 'REVOKED', expired: 'EXPIRED', replaced: 'VOID', void: 'VOID' }[st] || st.toUpperCase();
       over = `<div class="sal-stamp">${W}<small>${esc(d.stampSub || 'NOT VALID FOR DRIVING')}</small></div>
-        <div class="sal-ban">⚠ ${esc(d.banner || W + ' — CHECK WITH SA DMV')}</div>`;
+        <div class="sal-ban">⚠ ${esc(d.banner || W + ' — CHECK WITH THE COUNTY CLERK')}</div>`;
     }
     const [t1, t2] = title.split(' ');
     return `<div class="sal st-${esc(st)}">${art()}
       <div class="sal-head">${SEAL}<div class="sal-word"><span class="s">San Andreas</span><span class="t">${esc(t1)} <b>${esc(t2 || '')}</b></span></div>
-        <div class="sal-issuer">DEPARTMENT OF<br>MOTOR VEHICLES<small>STATE OF SAN ANDREAS</small></div></div>
+        <div class="sal-issuer">OFFICE OF THE<br>COUNTY CLERK<small>STATE OF SAN ANDREAS</small></div></div>
       <div class="sal-photo">${photo}</div><div class="sal-ghost">${d.photo ? `<img src="${esc(d.photo)}">` : ''}</div>
-      <div class="sal-dd"><b>DD ${esc(d.dd)}</b>${esc(d.office || 'SAN ANDREAS DMV')}</div>
+      <div class="sal-dd"><b>DD ${esc(d.dd)}</b>${esc(d.office || 'SA COUNTY CLERK')}</div>
       <div class="sal-f">
         <div class="sal-row sal-dl"><span><span class="sal-k">DL</span><span class="sal-v">${esc(d.number)}</span></span></div>
         <div class="sal-row"><span><span class="sal-k">EXP</span><span class="sal-v r">${esc(d.exp)}</span></span></div>
@@ -107,7 +107,7 @@
   function back(d) {
     const has = (c) => (d.classes || '').indexOf(c) >= 0 ? ' class="on"' : '';
     return `<div class="sal back">
-      <div class="salb-band"><em>San Andreas</em> DMV <span>DL ${esc(d.number)} · DD ${esc(d.dd)}</span></div>
+      <div class="salb-band"><em>San Andreas</em> County Clerk <span>DL ${esc(d.number)} · DD ${esc(d.dd)}</span></div>
       <div class="salb-bar"><canvas width="800" height="126" data-seed="${esc(d.number)}"></canvas></div>
       <div class="salb-cls"><h4>CLASSES</h4>
         <div${has('C')}><b>C</b>Cars, pickups, vans and SUVs</div>
@@ -116,7 +116,7 @@
         <div${has('A')}><b>A</b>Semi trucks and trailers</div>
         <h4 style="margin-top:10px">ENDORSEMENTS · RESTRICTIONS</h4><div><b>${esc(d.end || '—')}</b>${esc(d.rstr && d.rstr !== 'NONE' ? d.rstr : 'None on file')}</div>
         <h4 style="margin-top:10px">ADDRESS ON FILE</h4><div>${esc(addrLines(d).join(' · '))}</div></div>
-      <div class="salb-note"><h4>NOTICE</h4>Issued under the San Andreas Vehicle Code. Points from citations are kept on file with the DMV; too many and this license is suspended.<br><br>If found, hand it to any San Andreas police station or DMV office.</div>
+      <div class="salb-note"><h4>NOTICE</h4>Issued under the San Andreas Vehicle Code. Points from citations are kept on file with the County Clerk; too many and this license is suspended.<br><br>If found, hand it to any San Andreas police station or the County Clerk.</div>
       <div class="salb-mini">${d.photo ? `<img src="${esc(d.photo)}">` : ''}</div>
       <div class="sal-micro">${micro}</div></div>`;
   }
@@ -151,14 +151,14 @@
     let why = '';
     if (c.status === 'suspended') why = `<div class="slv-why"><b>Suspended</b>${info.reason ? ': ' + esc(info.reason) : ''}. Driving now is a crime.${info.suspendedUntil ? ` It is valid again on <b>${d8(info.suspendedUntil)}</b>, or a judge can reinstate it.` : ' Until a judge or the police reinstate it.'}</div>`;
     else if (c.status === 'revoked') why = `<div class="slv-why"><b>Revoked</b>${info.reason ? ': ' + esc(info.reason) : ''}. Only a court or the police can give it back.</div>`;
-    else if (c.status === 'expired') why = '<div class="slv-why"><b>Expired.</b> Renew it at any San Andreas DMV desk.</div>';
+    else if (c.status === 'expired') why = '<div class="slv-why"><b>Expired.</b> Renew it at the County Clerk window.</div>';
     else if (c.status === 'replaced') why = '<div class="slv-why"><b>This card was replaced.</b> A newer card exists: this one is void.</div>';
-    else if (info.expiresAt && info.expiresAt - Date.now() / 1000 < (info.renewDays || 14) * 86400) why = `<div class="slv-why" style="background:rgba(245,197,24,.08);border-color:rgba(245,197,24,.3)"><b style="color:#f5c518">Renew soon:</b> it expires on ${d8(info.expiresAt)}. Any DMV desk.</div>`;
+    else if (info.expiresAt && info.expiresAt - Date.now() / 1000 < (info.renewDays || 14) * 86400) why = `<div class="slv-why" style="background:rgba(245,197,24,.08);border-color:rgba(245,197,24,.3)"><b style="color:#f5c518">Renew soon:</b> it expires on ${d8(info.expiresAt)}. At the County Clerk window.</div>`;
     return `<div class="slv-in"><div class="slv-cardwrap"><div class="slv-card">${V.flipped ? back(c) : card(c)}</div></div>
-      <div class="slv-side"><div class="slv-h"><div class="slv-ico">DMV</div><div><div class="slv-t">${d.mine ? 'Your driver license' : 'Driver license'}</div><div class="slv-s">San Andreas DMV · ${esc(classText(c.classes)) || 'no class'}</div></div></div>
+      <div class="slv-side"><div class="slv-h"><div class="slv-ico">SA</div><div><div class="slv-t">${d.mine ? 'Your driver license' : 'Driver license'}</div><div class="slv-s">SA County Clerk · ${esc(classText(c.classes)) || 'no class'}</div></div></div>
         <span class="slv-pill ${st[1]}"><i></i>${esc(st[0])}</span>${why}
         <div class="slv-kv"><div><span>License no.</span><b>${esc(c.number || '—')}</b></div><div><span>Expires</span><b>${esc(c.exp || '—')}</b></div>
-          <div><span>Class</span><b>${esc(c.classes || '—')}</b></div><div><span>Issued at</span><b>${esc(cap(String(c.office || '').split('·').pop().trim()) || 'SA DMV')}</b></div></div>
+          <div><span>Class</span><b>${esc(c.classes || '—')}</b></div><div><span>Issued at</span><b>${esc(cap(String(c.office || '').split('·').pop().trim()) || 'County Clerk')}</b></div></div>
         ${d.mine ? `<div class="slv-pts"><div class="l">Points (last ${info.window || 30} days)<b>${pts} / ${max}</b></div><div class="slv-bar"><i style="width:${Math.min(100, pts / max * 100)}%"></i></div></div>` : ''}
         <div class="slv-btns">
           <button class="slv-btn pri" data-a="show"><span class="slg x">X</span>Show to the people next to you<small>within ${Number(d.showRange || 3)} m</small></button>
@@ -207,7 +207,7 @@
     root.className = 'sls';
     const secs = Math.max(5, d.seconds || 15);
     const draw = () => {
-      root.innerHTML = `<div class="sls-h"><div class="sls-av">${c.photo ? `<img src="${esc(c.photo)}">` : ''}</div><div><div class="sls-t">A driver license is shown to you</div><div class="sls-s">${esc(cap(c.first))} ${esc(cap(c.last))} · San Andreas DMV · ${Number(d.dist || 0).toFixed(1)} m away</div></div><div class="sls-time"><span>${secs}</span> s</div></div>
+      root.innerHTML = `<div class="sls-h"><div class="sls-av">${c.photo ? `<img src="${esc(c.photo)}">` : ''}</div><div><div class="sls-t">A driver license is shown to you</div><div class="sls-s">${esc(cap(c.first))} ${esc(cap(c.last))} · SA County Clerk · ${Number(d.dist || 0).toFixed(1)} m away</div></div><div class="sls-time"><span>${secs}</span> s</div></div>
         <div class="sls-card">${card(c)}</div>
         ${c.status !== 'valid' ? `<div class="sls-leo" style="color:#ff8f93"><b style="color:#ff6b70">●</b> ${esc(c.banner || st[0])}</div>` : ''}
         ${d.law ? `<div class="sls-leo"><b>●</b> You are on duty: <b>Run ${esc(c.number || '')}</b> opens their MDT file</div>` : ''}
@@ -288,7 +288,7 @@
           ${(pts.items || []).length ? `<div class="dl-list">${pts.items.slice(0, 8).map((x) => `<div class="li"><span class="pill ${x.pts > 0 ? 'warn' : 'on'}">${x.pts > 0 ? '+' : ''}${x.pts}</span><div class="li-main"><b>${esc(x.what || '')}</b><span class="hint">${esc(x.ref || '')} · ${date(x.at)}</span></div></div>`).join('')}</div>` : '<div class="hint mt">No points.</div>'}
         </div></div>
         ${(dl.log || []).length ? `<details class="dl-log"><summary>History (${dl.log.length})</summary>${dl.log.map((x) => `<div class="li"><span class="pill ${x.action === 'suspend' || x.action === 'revoke' ? 'bad' : x.action === 'reinstate' || x.action === 'issue' ? 'on' : ''}">${esc(ACT[x.action] || x.action)}</span><div class="li-main"><b>${esc(x.note || '')}</b><span class="hint">${esc(x.byName || '')} · ${date(x.at)}</span></div></div>`).join('')}</details>` : ''}`
-      : `${empty('No San Andreas driver license on record. They get one at a DMV desk.', '🪪')}${pts.total ? `<div class="hint">Points on file: ${pts.total}</div>` : ''}`}</div>`;
+      : `${empty('No San Andreas driver license on record. They get one at the County Clerk window.', '🪪')}${pts.total ? `<div class="hint">Points on file: ${pts.total}</div>` : ''}`}</div>`;
   }
 
   function homesCard(p, dl) {

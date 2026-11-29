@@ -55,7 +55,7 @@
         <div class="card"><div class="card-title">Warrants</div>${(p.warrants || []).length ? p.warrants.map((w) => `<div class="li"><div class="li-main"><b>#${w.id} ${esc(cap(w.kind))}</b><span class="hint">${esc(w.reason)}${w.expiresAt ? ' · expires ' + date(w.expiresAt) : ''}</span></div>${pill(cap(w.status), w.status === 'active' ? 'bad' : 'warn')}</div>`).join('') : empty('None', '✎')}</div>
         <div class="card"><div class="card-title">Bills</div>${owing.length || (p.mdtFines || []).length ? owing.map((f) => `<div class="li"><div class="li-main"><b>${esc(cap(f.kind))} · ${money(f.amount)}</b><span class="hint">${esc(f.reason || '')}${f.dueAt ? ' · due ' + date(f.dueAt) : ''}</span></div>${f.dueAt && f.dueAt < Date.now() / 1000 ? pill('Overdue', 'bad') : pill('Unpaid', 'warn')}${has('clerk', 'judge') ? `<button class="btn small ghost" data-void="${f.id}">Waive</button>` : ''}</div>`).join('') + (p.mdtFines || []).map((f) => `<div class="li"><div class="li-main"><b>Police fine · ${money(f.amount)}</b><span class="hint">${esc(f.reason || '')} · ${date(f.createdAt)}</span></div>${pill('Unpaid', 'warn')}</div>`).join('') : empty('Owes nothing', '$')}</div>
         <div class="card"><div class="card-title">Sentences</div>${(p.sentences || []).length ? p.sentences.map((x) => `<div class="li click" data-case="${x.caseId}"><div class="li-main"><b>${esc(x.number)}</b><span class="hint">${[x.fine ? money(x.fine) : '', x.months ? x.months + ' mo' : '', x.service ? x.service + ' tasks' : '', x.probationDays ? x.probationDays + 'd probation' : ''].filter(Boolean).join(' · ') || 'No penalty'} · ${date(x.createdAt)}</span></div>${pill(cap(x.status), x.status === 'active' ? 'gold' : 'off')}</div>`).join('') : empty('None', '⚖')}</div>
-        <div class="card"><div class="card-title">Lawyers and licenses</div>${p.dl && p.dl.status !== 'none' ? `<div class="li"><div class="li-main"><b>Driver license ${esc(p.dl.number || '')}</b><span class="hint">Class ${esc(p.dl.classes || '')} · ${p.dl.points || 0} points${p.dl.suspendedUntil ? ' · suspended until ' + date(p.dl.suspendedUntil) : ''}</span></div>${pill(p.dl.label, p.dl.status === 'valid' ? 'on' : p.dl.status === 'expired' ? 'warn' : 'bad')}${p.canDl ? '<button class="btn small ghost" data-a="dl">Court order</button>' : ''}</div>` : ''}${(p.lawyers || []).map((l) => `<div class="li"><div class="li-main"><b>${esc(l.name || '#' + l.charId)}</b><span class="hint">Their lawyer</span></div></div>`).join('')}
+        <div class="card"><div class="card-title">Lawyers and licenses</div>${p.dl && (p.dl.status !== 'none' || p.canDlClerk) ? `<div class="li"><div class="li-main"><b>${p.dl.status === 'none' ? 'No driver license' : 'Driver license ' + esc(p.dl.number || '')}</b><span class="hint">${p.dl.status === 'none' ? 'The County Clerk issues one here' : 'Class ' + esc(p.dl.classes || '') + ' · ' + (p.dl.points || 0) + ' points'}${p.dl.suspendedUntil ? ' · suspended until ' + date(p.dl.suspendedUntil) : ''}</span></div>${pill(p.dl.label, p.dl.status === 'valid' ? 'on' : p.dl.status === 'expired' ? 'warn' : 'bad')}${p.canDlClerk ? `<button class="btn small" data-a="dlc">${p.dl.status === 'none' ? 'Issue a license' : 'County Clerk'}</button>` : ''}${p.canDl ? '<button class="btn small ghost" data-a="dl">Court order</button>' : ''}</div>` : ''}${(p.lawyers || []).map((l) => `<div class="li"><div class="li-main"><b>${esc(l.name || '#' + l.charId)}</b><span class="hint">Their lawyer</span></div></div>`).join('')}
           ${(p.businesses || []).map((b) => `<div class="li"><div class="li-main"><b>${esc(b.name)}</b><span class="hint">${esc(b.licenseNo)} · ${esc(b.kind || '')}${b.expiresAt ? ' · until ' + date(b.expiresAt) : ''}</span></div>${pill(cap(b.status), b.status === 'active' ? 'on' : 'warn')}</div>`).join('') || ((p.lawyers || []).length ? '' : empty('None', '⚑'))}</div>
       </div></div>`;
     wireBack(h);
@@ -72,6 +72,23 @@
         { k: 'days', label: 'Suspension (days)', type: 'number', value: 30, maxv: 365 },
         { k: 'reason', label: 'Reason / order', type: 'textarea', rows: 2, span2: true, req: true, max: 200 }],
         { yes: 'Enter the order', onSubmit: async (v) => v.act ? reload(answer(await call('dlCourt', { charId: p.charId, act: v.act, days: v.days, reason: v.reason }), 'Driver license updated')) : 'Pick an order' }),
+      dlc: () => {   // 2.6.1: the County Clerk's license counter (issue / add a class, renew, new card)
+        const none = p.dl.status === 'none', have = String(p.dl.classes || '');
+        const cls = (p.dlClasses || []).map((c) => ({ k: 'cls_' + c.key, label: `${c.label}: ${c.desc || ''}`, type: 'check', span2: true,
+          hint: have.includes(c.key) ? '(already held)' : c.requires && !have.includes(c.requires) ? `(needs class ${c.requires} first, or tick it too)` : '', value: false }));
+        form(none ? 'Driver license · issue' : 'Driver license · County Clerk', [
+          { k: 'act', label: 'What', type: 'choice', span2: true, value: none ? 'issue' : 'renew', opts: none ? [{ v: 'issue', l: 'Issue a license', d: 'pick the classes below' }] : [
+            { v: 'issue', l: 'Add a class', d: 'pick it below' }, { v: 'renew', l: 'Renew', d: 'a new expiry date' }, { v: 'replace', l: 'New card', d: 'lost, or a new address' }] },
+          ...cls,
+          { k: 'note', label: 'Note (in the license history)', type: 'text', span2: true, max: 200 }],
+          { intro: `The clerk decides on the written test. Bill the fee with <b>$ Bill</b> if the court charges one. The new card goes to ${esc(p.name)} when they are in the city.`,
+            yes: 'Enter it', onSubmit: async (v) => {
+              const classes = (p.dlClasses || []).filter((c) => v['cls_' + c.key]).map((c) => c.key);
+              if (v.act === 'issue' && !classes.length) return 'Pick at least one class';
+              const r = await call('dlClerk', { charId: p.charId, act: v.act, classes, note: v.note });
+              return reload(answer(r, r.ok && r.data && r.data.card ? 'Done: the card is in their wallet' : 'Done. They are not in the city: they pick up a new card at the clerk window'));
+            } });
+      },
       client: () => form('Add as a client', [{ k: 'note', label: 'Note (only you see it)', type: 'textarea', rows: 2, span2: true, max: 300 }],
         { intro: `${esc(p.name)} goes on your client list: you can then be put on their cases.`, yes: 'Add client', onSubmit: async (v) => answer(await call('clientAdd', { charId: p.charId, note: v.note }), 'Client added') }),
     };

@@ -2,7 +2,8 @@ local _ENV = ESAPP('mdt'); -- es_mdt 2.6.0: the driver license on this game.
 --   the card (using the item): a viewer with focus (Show / Flip / Put away). Show: the server checks the card and who is close.
 --   shown to you: the card over the game WITHOUT taking the focus (you keep walking). Backspace / B hands it back; an
 --     on-duty officer presses G / D-pad left to run the license in the MDT. A small loop runs only while it is up.
---   the DMV desk: exports.es_mdt:OpenDmv(ref), from a whip_jobs "DMV desk" spot (or the desks in Config.Licenses without whip_jobs).
+--   the County Clerk's license counter: exports.es_mdt:OpenDmv(ref) (2.6.1: also OpenClerkLicenses), from the whip_jobs "County clerk window"
+--   (or an older "DMV desk") spot, or the desks in Config.Licenses without whip_jobs.
 --   street names: the page asks for the street and area at a home's position (dlStreets); nothing typed is ever sent.
 local SCREEN = 'es_mdt_license'
 local function wc() return exports.whip_core end
@@ -104,24 +105,26 @@ RegisterNUICallback('dlStreets', function(d, cb)
     cb({ ok = true, data = out })
 end)
 
--- ---------------------------------------------------------------- the DMV desk
+-- ---------------------------------------------------------------- the County Clerk's license counter
 local function openDmv(ref)
     if up then return end
-    if LC().enabled == false then return notify('The DMV is closed', 'error') end
+    if LC().enabled == false then return notify('The County Clerk is closed', 'error') end
     CreateThread(function()
         local s, why = wc():Callback('es_mdt:dmvOpen', { ref = ref })
-        if not s then return notify(why or 'The DMV is closed', 'error') end
+        if not s then return notify(why or 'The County Clerk is closed', 'error') end
         if not focusOn('dmv') then return end
         dmvRef = ref
         SendNUIMessage({ action = 'dmvOpen', data = { state = s } })
     end)
 end
-exports('OpenDmv', function(ref) openDmv(type(ref) == 'table' and { station = tonumber(ref.station), spot = ref.spot and tostring(ref.spot) or nil } or nil) end)
+local function refOf(ref) return type(ref) == 'table' and { station = tonumber(ref.station), spot = ref.spot and tostring(ref.spot) or nil } or nil end
+exports('OpenDmv', function(ref) openDmv(refOf(ref)) end)              -- 2.6.0 name, kept
+exports('OpenClerkLicenses', function(ref) openDmv(refOf(ref)) end)    -- 2.6.1: the County Clerk's license counter
 
 local DMV_CALLS = { dmvTest = true, dmvTestAnswer = true, dmvBuy = true }
 RegisterNUICallback('dmv', function(d, cb)
     local name = type(d) == 'table' and d.name
-    if up ~= 'dmv' or not DMV_CALLS[name] then return cb({ ok = false, why = 'The DMV screen is closed' }) end
+    if up ~= 'dmv' or not DMV_CALLS[name] then return cb({ ok = false, why = 'The clerk screen is closed' }) end
     CreateThread(function()
         local data = type(d.data) == 'table' and d.data or {}
         data.ref = dmvRef
@@ -140,7 +143,7 @@ local function addDesks()
     for i, D in ipairs(LC().desks or {}) do
         if D.coords then
             local key = 'es_mdt:dmvdesk:' .. i
-            local ok = wc():AddAction({ id = key, at = { coords = vector3(D.coords.x, D.coords.y, D.coords.z + 0.2) }, label = D.label or 'DMV',
+            local ok = wc():AddAction({ id = key, at = { coords = vector3(D.coords.x, D.coords.y, D.coords.z + 0.2) }, label = D.label or 'County Clerk',
                 icon = 'info', description = 'Driver licenses', reach = 2.0, seeFrom = 6.0, require = { vehicle = 'out' },
                 onSelect = function() openDmv(nil) end })
             if ok then added[#added + 1] = key end

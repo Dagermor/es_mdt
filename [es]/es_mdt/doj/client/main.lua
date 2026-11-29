@@ -74,7 +74,7 @@ end)
 
 -- Page -> server. Only these names pass: 'es_doj:<name>' (tablet) and 'es_doj:pub:<name>' (portal).
 local TABLET, PUB = {}, {}
-for _, n in ipairs({ 'people', 'person', 'roll', 'rollImage', 'recordSeal', 'dlCourt', 'fees', 'feeCreate', 'feeVoid', 'petitions', 'petition', 'petitionDecide',
+for _, n in ipairs({ 'people', 'person', 'roll', 'rollImage', 'recordSeal', 'dlCourt', 'dlClerk', 'fees', 'feeCreate', 'feeVoid', 'petitions', 'petition', 'petitionDecide',
     'businesses', 'businessAct', 'businessCreate', 'noticeSend', 'dashboard', 'calendar', 'judges', 'penal', 'penalSave', 'permits', 'permitPhoto',
     'permitCheck', 'permitDecide', 'activity', 'bar', 'barIssue', 'barAct', 'clients', 'clientAdd', 'clientEnd', 'cases', 'case', 'reportLookup',
     'caseCreate', 'caseUpdate', 'caseCharges', 'hearingSave', 'hearingAct', 'transcript', 'transcriptAdd', 'filingSave', 'filingImage', 'evidenceImage',

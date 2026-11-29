@@ -604,3 +604,54 @@ Config.EMS = {
     policeDays     = 7,     -- officers see "treated by EMS" on a person / call this many days back
     autopsyDays    = 60,    -- death records can link post-mortem reports (whip_evidence) uploaded this many days back
 }
+
+-- 2.6.0: driver licenses (San Andreas DMV). One license per character, with one or more classes. The card is an item
+-- (es_mdt_license): use it to look at it, show it to someone close. A DMV desk is a whip_jobs station spot ("DMV desk",
+-- /w -> Stations); `desks` below are only used on a server without whip_jobs. Citations and report charges carry points
+-- (by penal code), and too many points in `pointsWindowDays` suspend the license for `suspendDays` by themselves.
+-- The address on the card is the holder's primary home: a property they own (whip_core properties), never typed in.
+Config.Licenses = {
+    enabled          = true,
+    authority        = 'San Andreas Department of Motor Vehicles',
+    office           = 'LOS SANTOS · DAVIS',      -- printed on the card (the desk's label wins when it has one)
+    validDays        = 90,                         -- a card is good for this many (real) days
+    renewDays        = 14,                         -- renew this close to the expiry date (or after it)
+    renewFee         = 250,
+    replaceFee       = 100,                        -- a lost card, or a new card for a new address
+    payMethods       = { 'cash', 'bank' },
+    showRange        = 3.0,                        -- show the card to players this close
+    showSeconds      = 15,                         -- how long it stays on their screen
+    classes = {                                    -- key (one letter), what it covers, the fee, a written test first, needs another class
+        { key = 'C', label = 'Class C', desc = 'Cars, pickups, vans and SUVs', fee = 500, test = true, requires = '' },
+        { key = 'M', label = 'Class M', desc = 'Motorcycles and scooters', fee = 350, test = true, requires = '' },
+        { key = 'B', label = 'Class B', desc = 'Buses and box trucks', fee = 1000, test = false, requires = 'C' },
+        { key = 'A', label = 'Class A', desc = 'Semi trucks and trailers', fee = 1500, test = false, requires = 'B' },
+    },
+    -- points
+    pointsWindowDays = 30,       -- points count this many days
+    suspendAt        = 12,       -- this many points in the window: suspended by itself (0 = never)
+    suspendDays      = 7,        -- for this long (then valid again, and the points before it no longer count)
+    points = {                   -- penal code -> points (citations and report charges; match the codes to your penal code)
+        { code = 'I-101', points = 1 }, { code = 'I-102', points = 2 }, { code = 'I-103', points = 4 },   -- speeding
+        { code = 'I-104', points = 2 }, { code = 'I-106', points = 2 }, { code = 'I-107', points = 1 }, { code = 'I-108', points = 1 },
+        { code = 'M-201', points = 6 }, { code = 'M-202', points = 4 },                                   -- reckless, no license
+        { code = 'F-301', points = 12 }, { code = 'F-302', points = 12 },                                 -- evading, DUI
+    },
+    -- the written test at the desk (first license, or a new class with test = true). Questions are picked at random.
+    test = { enabled = true, questions = 5, pass = 4 },
+    questions = {
+        { q = 'The speed limit on most Los Santos city streets is…', a = { '25-35 mph', '55 mph', 'Whatever traffic allows' }, ok = 1 },
+        { q = 'A Los Santos Transit bus stops ahead of you with its signal on. You…', a = { 'Overtake it quickly', 'Let it pull out first', 'Honk until it moves' }, ok = 2 },
+        { q = 'An LSPD cruiser behind you has its lights and siren on. You…', a = { 'Speed up', 'Pull over to the right and stop', 'Stop in the middle of the lane' }, ok = 2 },
+        { q = 'Driving on the Senora Freeway, you use the left lane to…', a = { 'Overtake', 'Cruise all day', 'Park' }, ok = 1 },
+        { q = 'After a few drinks at the Tequi-la-la you should…', a = { 'Drive slowly home', 'Take a cab or walk', 'Drive with the windows down' }, ok = 2 },
+        { q = 'A flashing red light at a junction means…', a = { 'Stop, then go when it is clear', 'Speed up', 'Nothing at night' }, ok = 1 },
+        { q = 'Your license is suspended. You may…', a = { 'Drive only on back roads in Blaine County', 'Not drive at all until it is valid again', 'Drive if you are careful' }, ok = 2 },
+        { q = 'Points on your San Andreas license come from…', a = { 'Traffic citations', 'Parking at Legion Square', 'Owning a fast car' }, ok = 1 },
+        { q = 'You hit a parked car on Vinewood Blvd. You…', a = { 'Leave quickly', 'Stop and report it', 'Blame the other car' }, ok = 2 },
+        { q = 'Before you pull out from the kerb you…', a = { 'Check your mirrors and signal', 'Floor it', 'Close your eyes' }, ok = 1 },
+    },
+    desks = {                    -- without whip_jobs only (with it: a "DMV desk" spot in /w -> Stations)
+        { label = 'DMV · Davis', coords = vector3(-544.9, -204.4, 38.2) },
+    },
+}

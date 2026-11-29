@@ -566,6 +566,10 @@
         { k: 'service', label: 'Community service (tasks)', type: 'number', maxv: L.maxService },
         { k: 'probationDays', label: 'Probation (days)', type: 'number', maxv: L.maxProbationDays },
         { k: 'restitution', label: 'Restitution', type: 'money', maxv: L.maxFine },
+        // 2.6.0: the San Andreas driver license (es_mdt)
+        { k: 'dlAction', label: 'Driver license', type: 'choice', value: 'none', span2: true, opts: [
+          { v: 'none', l: 'Leave it', d: 'No change' }, { v: 'suspend', l: 'Suspend', d: 'for the days below' }, { v: 'revoke', l: 'Revoke', d: 'until a court or the police reinstate it' }] },
+        { k: 'dlDays', label: 'Suspension (days)', type: 'number', value: 30, maxv: 365, hint: 'used when Suspend is picked' },
         { k: 'notes', label: 'Notes', type: 'textarea', rows: 2, span2: true, max: 500 }];
     form(`${civil ? 'Judgment' : 'Sentence'} · ${k.number}`, fields, { size: 'wide', yes: civil ? 'Enter judgment' : 'Pass sentence', intro: k.test ? '<b>Test case:</b> nothing real happens (no jail, no real bills).' : `Fines are due in ${(S.lists.fees || {}).dueDays || 14} days; unpaid ones become an MDT warrant.`,
       onSubmit: async (v) => {

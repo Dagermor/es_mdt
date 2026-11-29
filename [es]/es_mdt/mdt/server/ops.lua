@@ -955,6 +955,18 @@ local function checkPlate(plate)
             if w and (tonumber(w.n) or 0) > 0 then
                 res.hits[#res.hits + 1] = { kind = 'warrant', level = lvl('warrant', 'high'), text = ('Owner %s has an active warrant'):format(res.owner or '') }
             end
+            -- 2.6.0: the registered owner's driver license
+            if MDT.dlBrief and (Config.Licenses or {}).enabled ~= false then
+                local okD, dl = pcall(MDT.dlBrief, v.ownerCharId)
+                if okD and dl then
+                    res.ownerDl = dl.status
+                    if dl.status == 'suspended' or dl.status == 'revoked' then
+                        res.hits[#res.hits + 1] = { kind = 'license', level = lvl('dl_suspended', 'high'), text = ('Owner driver license: %s'):format(dl.status:upper()) }
+                    elseif dl.status == 'none' or dl.status == 'expired' then
+                        res.hits[#res.hits + 1] = { kind = 'license', level = lvl('dl_none', 'low'), text = dl.status == 'none' and 'Owner has no driver license' or 'Owner driver license: EXPIRED' }
+                    end
+                end
+            end
         end
     else
         res.hits[#res.hits + 1] = { kind = 'unregistered', level = lvl('unregistered', 'low'), text = 'Not registered' }

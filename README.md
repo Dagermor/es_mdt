@@ -425,6 +425,24 @@ Prefer events? Use `TriggerEvent('es_mdt:jail:reportRelease', charId, info)` and
 ### Calling the jail from other resources
 
 `exports.es_mdt:JailSend(info)`, `exports.es_mdt:JailRelease(charId, byCharId, reason)` and `exports.es_mdt:JailIsJailed(charId)` all go through whichever provider is active.
+| ![Driver license](docs/images/32_01_license_card_valid.png) The San Andreas driver license (an item: use it to look, flip or show) | ![Shown license](docs/images/32_04_license_shown_to_player.png) A license shown to you (on duty: G runs it in the MDT) |
+| ![DMV desk](docs/images/32_07_dmv_desk_new.png) The DMV desk: classes, the home on file, live preview, cash or bank | ![Written test](docs/images/32_08_dmv_written_test.png) The written test (San Andreas roads) |
+| ![MDT license](docs/images/32_10_mdt_person_license.png) MDT person: license, points, history, homes | ![Owner license](docs/images/32_12_mdt_vehicle_owner_license.png) Vehicle and plate: the owner's license is suspended |
+
+## Driver licenses and the DMV (2.6.0)
+
+A San Andreas DMV driver license that players carry as an item. In-universe only: no real seals or real agencies.
+
+- **The card is an item** (`es_mdt_license`, in the wallet). Use it to look at it (live photo from the MDT mugshot, name, address, classes, dates), flip it, or **show it** to the players right next to you (3 m, same routing bucket, up to 3 people). An officer on duty who is shown a card can press **G** (D-pad left) to open that person in the MDT. Backspace / B hands it back.
+- **Classes:** C (cars), M (motorcycles), B (buses and box trucks, needs C) and A (semis, needs B). Names, fees, tests and "needs" are set in `/whip` → Settings → MDT → Driver licenses.
+- **The DMV desk** is a whip_jobs station spot (new spot type **DMV**, 0.7.0) with its own ped. Get a new license, add a class, renew (from 14 days before it runs out) or replace a lost card. Pay cash or bank. Classes marked "Test" need the written test first (5 questions, 4 right; good for an hour). Without whip_jobs there is a fallback desk in Davis (`Config.Licenses.desks`).
+- **Address:** only from properties the character owns in whip_core (`/whip` → Properties). The player picks which home goes on the card; with none it reads "NO FIXED ADDRESS". The MDT shows every home they own and keys they hold, the one on file marked, with GPS.
+- **Points:** citations and report charges with a penal code in the points list add points (30 days). 12 points suspend the license for 7 days by itself. Voided tickets, dismissed or lapsed contests and expunged reports do not count.
+- **Officers** with `licenses_manage` (the firearm permit permission) issue, suspend, revoke, reinstate and add or take off points, each with a reason, from the person page. **Judges** do the same from the DOJ tablet, and a sentence can suspend or revoke the license.
+- Every change updates the card the holder carries (a suspended card shows a SUSPENDED stamp; an old card after a replacement shows REPLACED) and texts the holder. Plate checks and the radar warn when the owner's license is suspended or revoked (red) or missing (amber, `Radar.hits`).
+- Server exports: `GetDriverLicense(charId)`, `HasValidDriverLicense(charId, class)`, `SuspendDriverLicense(charId, days, reason, by)`, `RevokeDriverLicense`, `ReinstateDriverLicense`, `AddLicensePoints(charId, points, note, by)`, `GetResidence(charId)`. Client: `OpenDmv({ station, spot })`.
+- New tables `es_mdt_dl`, `es_mdt_dl_log`, `es_mdt_dl_points`, `es_mdt_residence` (created on start). Settings: `Config.Licenses` in `mdt/config.lua`.
+- Fully controller friendly: LB/RB tabs, A select, X show, Y flip, B back.
 
 ## The EMS side of the MDT (2.5.0)
 

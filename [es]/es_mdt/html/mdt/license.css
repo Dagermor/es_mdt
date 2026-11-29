@@ -1,0 +1,211 @@
+/* es_mdt 2.6.0: the San Andreas DMV license card (EsLicense in license.js), its viewer, the "shown to you" card, the DMV desk (dmv.js)
+   and the MDT's Driver license / Homes cards. Fonts are OFL (Barlow, Bricolage, Satisfy, Mr Dafoe) in html/mdt/fonts. */
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('fonts/barlow-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 500; src: url('fonts/barlow-500-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; src: url('fonts/barlow-600-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; src: url('fonts/barlow-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 800; src: url('fonts/barlow-800-latin.woff2') format('woff2'); }
+@font-face { font-family: 'BarlowC'; font-weight: 600; src: url('fonts/barlowcondensed-600-latin.woff2') format('woff2'); }
+@font-face { font-family: 'BarlowC'; font-weight: 700; src: url('fonts/barlowcondensed-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'BarlowC'; font-weight: 800; src: url('fonts/barlowcondensed-800-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage'; font-weight: 200 800; src: url('fonts/bricolage-latin.woff2') format('woff2'); }
+@font-face { font-family: 'SAScript'; src: url('fonts/Satisfy-Regular.ttf'); }
+@font-face { font-family: 'SASign'; src: url('fonts/MrDafoe-Regular.ttf'); }
+
+/* ------------------------------------------------------------------ the card (856 x 540 = an ID-1 card at 10 px/mm) */
+.sal { --red: #b3202a; --ink: #1d2a44; --navy: #1b3a6b; width: 856px; height: 540px; position: relative; border-radius: 30px; overflow: hidden;
+  font-family: 'Barlow', sans-serif; color: var(--ink); box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.25) inset;
+  background:
+    radial-gradient(circle at 78% 120%, rgba(255,214,140,.95) 0 18%, rgba(255,214,140,0) 40%),
+    linear-gradient(180deg, #f7e7d4 0%, #f9dccb 34%, #f3cfd6 58%, #d9d6ee 82%, #c8dbef 100%); }
+.sal * { box-sizing: border-box; }
+.sal-art { position: absolute; inset: 0; pointer-events: none; }
+.sal-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sal-head { position: absolute; left: 0; right: 0; top: 0; height: 112px; display: flex; align-items: center; padding: 0 30px; gap: 16px;
+  background: linear-gradient(90deg, rgba(27,58,107,.96), rgba(38,84,150,.92) 60%, rgba(27,58,107,.0)); color: #fff; }
+.sal-seal { width: 82px; height: 82px; flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+.sal-word { line-height: 1; }
+.sal-word .s { font-family: 'SAScript', cursive; font-size: 62px; color: #ffd27a; text-shadow: 0 2px 0 rgba(0,0,0,.25); letter-spacing: .5px; margin-top: -6px; display: block; }
+.sal-word .t { font-family: 'BarlowC'; font-weight: 800; font-size: 25px; letter-spacing: 5px; margin-top: 2px; display: block; }
+.sal-word .t b { color: #ffd27a; font-weight: 800; }
+.sal-issuer { margin-left: auto; text-align: right; font-family: 'BarlowC'; font-weight: 700; color: var(--navy); line-height: 1.15; font-size: 15px; letter-spacing: 1.6px; }
+.sal-issuer small { display: block; font-size: 12px; letter-spacing: 2.4px; color: #49618c; font-weight: 600; }
+.sal-photo { position: absolute; left: 30px; top: 136px; width: 228px; height: 292px; border-radius: 10px; overflow: hidden; background: #b9c6d8;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.75), 0 6px 16px rgba(0,0,0,.25); }
+.sal-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: saturate(.9) contrast(1.04); }
+.sal-photo .none { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px 'BarlowC'; color: #4d5d78; letter-spacing: 2px; }
+.sal-ghost { position: absolute; right: 34px; top: 300px; width: 104px; height: 132px; border-radius: 8px; overflow: hidden; opacity: .32; mix-blend-mode: multiply; }
+.sal-ghost img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: grayscale(1) sepia(.6) hue-rotate(180deg) contrast(1.2); }
+.sal-f { position: absolute; left: 284px; top: 128px; right: 34px; }
+.sal-row { display: flex; align-items: baseline; gap: 22px; }
+.sal-k { font: 700 13px 'BarlowC'; color: #5b6b88; letter-spacing: 1.2px; margin-right: 6px; }
+.sal-v { font: 700 23px 'Barlow'; color: var(--ink); letter-spacing: .4px; }
+.sal-v.r, .sal-dl .sal-v { color: var(--red); }
+.sal-dl .sal-v { font: 800 38px 'BarlowC'; letter-spacing: 2px; }
+.sal-dl .sal-k { font-size: 18px; color: var(--red); }
+.sal-name { margin-top: 4px; line-height: 1.04; }
+.sal-name .sal-v { font: 800 33px 'BarlowC'; letter-spacing: 1px; }
+.sal-name div { display: flex; align-items: baseline; }
+.sal-addr { margin: 4px 0 8px 0; display: flex; align-items: baseline; max-width: 520px; }
+.sal-addr .sal-k { flex: none; }
+.sal-addr div { min-width: 0; font: 600 16px/1.22 'Barlow'; color: #33415e; letter-spacing: .5px; }
+.sal-addr div b { display: block; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 470px; }
+.sal-addr div span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 470px; }
+.sal-addr.nfa div b { color: #7a4b16; }
+.sal-grid { display: grid; grid-template-columns: auto auto auto; gap: 4px 26px; width: max-content; }
+.sal-class { display: inline-grid; place-items: center; min-width: 40px; height: 34px; padding: 0 8px; border-radius: 7px; background: var(--navy); color: #fff; font: 800 24px 'BarlowC'; letter-spacing: 1px; }
+.sal-sign { position: absolute; left: 284px; bottom: 50px; width: 330px; height: 70px; border-bottom: 1.5px solid rgba(29,42,68,.35); }
+.sal-sign span { position: absolute; left: 6px; bottom: -6px; font-family: 'SASign', cursive; font-size: 54px; color: #1a2340; white-space: nowrap; transform: rotate(-3deg); transform-origin: left bottom; }
+.sal-dd { position: absolute; right: 36px; top: 140px; font: 600 11px 'BarlowC'; color: #6a7894; letter-spacing: 1px; text-align: right; line-height: 1.35; }
+.sal-dd b { display: block; font-size: 13px; color: var(--navy); }
+.sal-micro { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  background: linear-gradient(90deg, rgba(27,58,107,.92), rgba(38,84,150,.85)); color: rgba(255,255,255,.75); font: 700 10.5px 'BarlowC'; letter-spacing: 3px; padding-left: 30px; }
+.sal-holo { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,120,200,.55) 32%, rgba(120,220,255,.6) 40%, rgba(255,240,140,.55) 48%, transparent 60%);
+  background-size: 260% 100%; animation: sal-holo 6s ease-in-out infinite alternate; }
+@keyframes sal-holo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.sal-holo2 { position: absolute; left: 196px; top: 380px; width: 96px; height: 96px; border-radius: 50%; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background: conic-gradient(from 0deg, #ff7ac8, #7ad9ff, #fff08a, #9dffb0, #ff7ac8); -webkit-mask: radial-gradient(circle, #000 0 46%, transparent 47% 52%, #000 53% 70%, transparent 71%); }
+
+/* the status overlays */
+.sal-stamp { position: absolute; left: 61%; top: 47%; transform: translate(-50%, -50%) rotate(-14deg); padding: 6px 26px; border: 7px solid rgba(196,22,34,.88); border-radius: 14px;
+  color: rgba(196,22,34,.9); font: 800 92px/1 'BarlowC'; letter-spacing: 8px; mix-blend-mode: multiply; text-shadow: 0 0 1px rgba(196,22,34,.6);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>"); }
+.sal-stamp small { display: block; font-size: 22px; letter-spacing: 4px; text-align: center; margin-top: 2px; }
+.sal-ban { position: absolute; left: 0; right: 0; bottom: 30px; height: 34px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: repeating-linear-gradient(135deg, #b3202a 0 18px, #9a1720 18px 36px); color: #fff; font: 800 15px 'BarlowC'; letter-spacing: 2.5px; }
+.sal.st-suspended .sal-photo img, .sal.st-revoked .sal-photo img { filter: grayscale(.55) contrast(1.05); }
+.sal.st-expired .sal-stamp, .sal.st-revoked .sal-stamp { border-color: rgba(120,20,30,.85); color: rgba(120,20,30,.9); }
+
+/* the back */
+.sal.back { background: linear-gradient(180deg, #eef1f6, #dfe6f0); }
+.salb-band { position: absolute; left: 0; right: 0; top: 0; height: 58px; background: linear-gradient(90deg, #1b3a6b, #2a5596); color: #fff; display: flex; align-items: center; padding: 0 30px;
+  font: 800 18px 'BarlowC'; letter-spacing: 3px; gap: 12px; }
+.salb-band em { font-family: 'SAScript'; font-style: normal; color: #ffd27a; font-size: 30px; letter-spacing: 0; text-transform: none; }
+.salb-band span { margin-left: auto; font-size: 13px; font-weight: 600; letter-spacing: 2px; opacity: .85; }
+.salb-bar { position: absolute; left: 30px; right: 30px; top: 82px; height: 150px; background: #fff; border-radius: 8px; padding: 12px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.salb-bar canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.salb-cls { position: absolute; left: 30px; top: 256px; width: 470px; font: 500 15px/1.45 'Barlow'; color: #2a3857; }
+.salb-cls h4 { margin: 0 0 6px; font: 800 14px 'BarlowC'; letter-spacing: 2px; color: #1b3a6b; }
+.salb-cls div { display: flex; gap: 10px; }
+.salb-cls b { width: 34px; flex: none; font-family: 'BarlowC'; font-weight: 800; color: #1b3a6b; }
+.salb-cls .on b { color: #b3202a; }
+.salb-note { position: absolute; right: 30px; top: 256px; width: 290px; font: 500 13px/1.5 'Barlow'; color: #4a5875; }
+.salb-note h4 { margin: 0 0 6px; font: 800 14px 'BarlowC'; letter-spacing: 2px; color: #1b3a6b; }
+.salb-mini { position: absolute; right: 30px; bottom: 44px; width: 70px; height: 88px; border-radius: 6px; overflow: hidden; opacity: .55; }
+.salb-mini img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: grayscale(1) contrast(1.3); }
+
+/* ------------------------------------------------------------------ the viewer (your own card) */
+.slv { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(8,12,22,.35), rgba(3,5,10,.78)); backdrop-filter: blur(4px);
+  font-family: 'Barlow', sans-serif; color: #e6ebf5; }
+.slv-in { display: flex; align-items: center; gap: 44px; }
+.slv-cardwrap { perspective: 1800px; }
+.slv-card { transform: rotateY(-7deg) rotateX(3deg); transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.slv-side { width: 400px; background: linear-gradient(180deg, #131b2d, #0e1422); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; padding: 22px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+.slv-h { display: flex; align-items: center; gap: 14px; }
+.slv-ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(135deg, #1b2a5c, #2f4fa8); color: #ffd27a; font: 800 17px 'BarlowC'; letter-spacing: 1px; }
+.slv-t { font: 700 20px 'Bricolage', 'Barlow'; }
+.slv-s { font-size: 13px; color: #8f9ab0; margin-top: 2px; }
+.slv-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font: 800 13px 'BarlowC'; letter-spacing: 1.5px; margin: 16px 0 6px; }
+.slv-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+.slv-pill.ok { background: rgba(63,191,90,.14); color: #5fd38a; } .slv-pill.bad { background: rgba(229,72,77,.16); color: #ff6b70; } .slv-pill.warn { background: rgba(245,197,24,.14); color: #f5c518; }
+.slv-why { font-size: 13.5px; color: #c9d1e0; background: rgba(229,72,77,.08); border: 1px solid rgba(229,72,77,.25); border-radius: 11px; padding: 10px 12px; margin-top: 8px; line-height: 1.45; }
+.slv-why b { color: #ff8f93; }
+.slv-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.slv-kv div { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); border-radius: 11px; padding: 9px 11px; }
+.slv-kv span { display: block; font: 700 11px 'Barlow'; text-transform: uppercase; letter-spacing: .08em; color: #8390a8; }
+.slv-kv b { font: 700 16px 'Barlow'; }
+.slv-pts { margin-top: 12px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); border-radius: 11px; padding: 10px 12px; }
+.slv-pts .l { display: flex; justify-content: space-between; font: 700 11px 'Barlow'; text-transform: uppercase; letter-spacing: .08em; color: #8390a8; }
+.slv-pts .l b { color: #e6ebf5; font-size: 13px; letter-spacing: 0; }
+.slv-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+.slv-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3fbf5a, #f5c518 60%, #e5484d); background-size: 400px 100%; }
+.slv-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.slv-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05);
+  color: #e6ebf5; font: 600 15px 'Barlow'; cursor: pointer; text-align: left; }
+.slv-btn.pri { background: linear-gradient(180deg, #2f5bd3, #2448ad); border-color: transparent; }
+.slv-btn.focus { box-shadow: 0 0 0 3px #5aa2ff, 0 0 18px 3px rgba(90,162,255,.5); }
+.slv-btn small { margin-left: auto; color: #aab4c8; font-size: 12.5px; font-weight: 500; }
+.slv-btn.pri small { color: #dbe5ff; }
+.slv-hints { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 16px; padding: 8px 16px; border-radius: 999px;
+  background: rgba(12,16,25,.9); border: 1px solid rgba(255,255,255,.12); font: 600 13px 'Barlow'; color: #e8ecf3; }
+.slv-hints span { display: inline-flex; align-items: center; gap: 6px; }
+.slg { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; font: 800 11px 'Barlow'; color: #0b0f17; }
+.slg.a { background: #3fbf5a; } .slg.b { background: #e5484d; } .slg.x { background: #3b82f6; color: #fff; } .slg.y { background: #f5c518; }
+.slv kbd, .sls kbd, .dmv kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 5px; background: #2b3242; border: 1px solid rgba(255,255,255,.18); border-bottom-width: 2px; color: #fff; font: 700 11px 'Barlow'; }
+
+/* ------------------------------------------------------------------ "shown to you" (the other player) */
+.sls { position: fixed; right: 4vw; top: 50%; transform: translateY(-50%); width: 640px; font-family: 'Barlow', sans-serif; color: #e6ebf5;
+  background: rgba(13,19,32,.88); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; padding: 16px 18px 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); backdrop-filter: blur(10px); }
+.sls-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sls-av { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #2f5bd3; }
+.sls-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.sls-t { font: 700 17px 'Bricolage', 'Barlow'; } .sls-s { font-size: 12.5px; color: #8f9ab0; margin-top: 1px; }
+.sls-time { margin-left: auto; font: 700 12px 'Barlow'; color: #8f9ab0; }
+.sls-card { width: 604px; height: 381px; }
+.sls-card .sal { transform: scale(.7056); transform-origin: 0 0; }
+.sls-tm { height: 4px; border-radius: 9px; background: rgba(255,255,255,.08); margin-top: 14px; overflow: hidden; }
+.sls-tm i { display: block; height: 100%; width: 62%; background: linear-gradient(90deg, #2f5bd3, #5aa2ff); }
+.sls-f { display: flex; gap: 8px; margin-top: 12px; }
+.sls-f .slv-btn { flex: 1 1 0; min-width: 0; width: auto; padding: 10px 12px; font-size: 14px; justify-content: center; white-space: nowrap; }
+.sls-f .slv-btn .slg { margin-right: 2px; }
+.sls-leo { margin-top: 10px; font-size: 12.5px; color: #9fb0cf; display: flex; align-items: center; gap: 8px; }
+.sls-leo b { color: #5fd38a; }
+
+/* ------------------------------------------------------------------ the DMV desk (dmv.js) */
+.dmv-in { display: flex; align-items: center; gap: 40px; }
+.dmv-left { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.dmv-cardwrap { width: 685px; height: 432px; }
+.dmv-cardwrap .sal { transform: scale(.8); transform-origin: 0 0; }
+.dmv-cap { font: 600 13px 'Barlow'; color: #9aa6bd; letter-spacing: .3px; }
+.dmv-side { width: 470px; max-height: 92vh; overflow-y: auto; background: linear-gradient(180deg, #131b2d, #0e1422); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; padding: 22px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+.dmv-x { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #c9d1e0; font-size: 15px; cursor: pointer; }
+.dmv-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #aab4c8; }
+.dmv-status .slv-pill { margin: 0; }
+.dmv-tabs { display: flex; gap: 6px; margin: 16px 0 12px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.dmv-tabs button { flex: 1; padding: 9px 6px; border-radius: 9px; border: 0; background: none; color: #aab4c8; font: 700 13.5px 'Barlow'; cursor: pointer; }
+.dmv-tabs button.on { background: #2f5bd3; color: #fff; box-shadow: 0 6px 18px rgba(47,91,211,.35); }
+.dmv-h4 { font: 800 12px 'Barlow'; text-transform: uppercase; letter-spacing: .1em; color: #8390a8; margin: 14px 0 8px; }
+.dmv-h4 span { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.dmv-cls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dmv-c { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); color: #e6ebf5; cursor: pointer; font-family: 'Barlow'; }
+.dmv-c > b { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #1b3a6b; color: #ffd27a; font: 800 20px 'BarlowC'; }
+.dmv-c strong { display: block; font-size: 14px; } .dmv-c span { display: block; font-size: 12px; color: #9aa6bd; line-height: 1.3; margin-top: 2px; }
+.dmv-c em { display: block; font-style: normal; font: 700 12px 'Barlow'; color: #5aa2ff; margin-top: 5px; }
+.dmv-c.on { border-color: #5aa2ff; background: rgba(47,91,211,.18); box-shadow: 0 0 0 1px #5aa2ff inset; }
+.dmv-c.own { opacity: .65; } .dmv-c.own em { color: #5fd38a; }
+.dmv-c:disabled { cursor: default; } .dmv-c:disabled:not(.own) { opacity: .45; } .dmv-c:disabled:not(.own) em { color: #f5c518; }
+.dmv-note { font-size: 13px; line-height: 1.45; color: #c9d1e0; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); border-radius: 11px; padding: 10px 12px; margin-top: 8px; }
+.dmv-note.ok { color: #5fd38a; border-color: rgba(63,191,90,.3); background: rgba(63,191,90,.08); } .dmv-note.bad { color: #ffb3b5; border-color: rgba(229,72,77,.3); background: rgba(229,72,77,.08); }
+.dmv-homes { display: flex; flex-direction: column; gap: 6px; }
+.dmv-home { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); color: #e6ebf5; text-align: left; cursor: pointer; font-family: 'Barlow'; }
+.dmv-home i { font-style: normal; color: #5aa2ff; width: 14px; } .dmv-home b { display: block; font-size: 14px; } .dmv-home span { display: block; font-size: 12px; color: #9aa6bd; }
+.dmv-home em { margin-left: auto; font: 700 11px 'Barlow'; font-style: normal; color: #5fd38a; text-transform: uppercase; letter-spacing: .08em; }
+.dmv-home.on { border-color: #5aa2ff; background: rgba(47,91,211,.16); }
+.dmv-pay { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.dmv-total span { display: block; font: 700 11px 'Barlow'; text-transform: uppercase; letter-spacing: .08em; color: #8390a8; } .dmv-total b { font: 800 24px 'BarlowC'; }
+.dmv-meth { display: flex; gap: 4px; margin-left: auto; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.dmv-meth button { padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: #aab4c8; font: 700 13px 'Barlow'; cursor: pointer; }
+.dmv-meth button.on { background: rgba(255,255,255,.12); color: #fff; }
+.dmv-go { padding: 12px 16px; border-radius: 12px; border: 0; background: linear-gradient(180deg, #2f5bd3, #2448ad); color: #fff; font: 700 14.5px 'Barlow'; cursor: pointer; }
+.dmv-go:disabled { opacity: .45; cursor: default; }
+.dmv-msg { min-height: 18px; margin-top: 10px; font-size: 13px; color: #9fb0cf; } .dmv-msg.ok { color: #5fd38a; } .dmv-msg.bad { color: #ff8f93; }
+.dmv-foot { margin-top: 12px; font-size: 12px; color: #7f8aa1; } .dmv-foot b { color: #c9d1e0; }
+.dmv-test { width: 640px; background: linear-gradient(180deg, #131b2d, #0e1422); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; padding: 24px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+.dmv-prog { display: flex; gap: 6px; margin: 18px 0 16px; } .dmv-prog i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.08); }
+.dmv-prog i.done { background: #2f5bd3; } .dmv-prog i.now { background: #5aa2ff; }
+.dmv-q { font: 700 21px/1.35 'Bricolage', 'Barlow'; margin-bottom: 16px; }
+.dmv-ans { display: flex; flex-direction: column; gap: 8px; }
+.dmv-ans button { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.04); color: #e6ebf5; font: 600 15px 'Barlow'; text-align: left; cursor: pointer; }
+.dmv-ans button b { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: #1b3a6b; color: #ffd27a; font: 800 14px 'BarlowC'; }
+.dmv-ans button:hover, .dmv-c:not(:disabled):hover, .dmv-home:hover { border-color: rgba(90,162,255,.6); }
+
+/* ------------------------------------------------------------------ the MDT: Driver license and Homes cards */
+.dl-grid { display: flex; gap: 18px; align-items: flex-start; }
+.dl-mini { width: 377px; height: 238px; flex: none; }
+.dl-mini .sal { transform: scale(.44); transform-origin: 0 0; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.dl-facts { flex: 1; min-width: 0; }
+.dl-pts { margin-top: 10px; } .dl-pts .l { display: flex; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.dl-pts .l b { font-size: 13px; letter-spacing: 0; opacity: 1; }
+.dl-list { margin-top: 8px; max-height: 150px; overflow-y: auto; }
+.dl-log { margin-top: 10px; } .dl-log summary { cursor: pointer; font-size: 12.5px; opacity: .75; padding: 4px 0; }

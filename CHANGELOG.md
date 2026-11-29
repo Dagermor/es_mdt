@@ -1,5 +1,16 @@
 # Changelog
 
+## es_mdt 2.6.0 (2026-11-29)
+
+- **Driver licenses (San Andreas DMV).** A license card item players carry (`es_mdt_license`): look at it with a live photo, flip it, or show it to players next to you. Officers on duty who are shown one can run it in the MDT (G / D-pad left).
+- Classes C, M, B and A (B needs C, A needs B), each with a fee and an optional written test. Set them in `/whip` → Settings → MDT → Driver licenses.
+- **DMV desk** as a whip_jobs station spot (needs **whip_jobs 0.7.0**; a fallback desk in Davis without it): new license, add a class, renew, replace. Cash or bank. Live preview of the card.
+- **Address from owned properties only** (whip_core `/whip` → Properties). The player picks the home on the card, or it reads "NO FIXED ADDRESS". The MDT person page gets an "Address & homes" card (primary marked, keys, GPS).
+- **Points:** per penal code from citations and report charges (voided, dismissed, lapsed and expunged do not count). 12 points in 30 days suspend for 7 days by itself.
+- Officers with `licenses_manage` and judges suspend, revoke, reinstate and change points with a reason. DOJ sentences can suspend or revoke. The card, the MDT person and vehicle pages, and plate / radar hits (`dl_suspended`, `dl_none`) follow the status. The firearm permit stays on the same permission and shows next to the license.
+- New server exports (`GetDriverLicense`, `HasValidDriverLicense`, `SuspendDriverLicense`, `RevokeDriverLicense`, `ReinstateDriverLicense`, `AddLicensePoints`, `GetResidence`) and client export `OpenDmv`.
+- New tables `es_mdt_dl`, `es_mdt_dl_log`, `es_mdt_dl_points`, `es_mdt_residence` (created on start).
+
 ## es_mdt 2.5.0 (2026-11-20)
 
 - **The EMS side of the MDT.** Members of an EMS department get EMS tabs in `/mdt`: EMS dashboard (medical calls P1 first, units on each, one-press attach & en route, crew on duty, calls waiting for your report), Patients (blood type, a short note, treatments and open bills, incident reports, custody, death record), Incident reports, Medical bills (supervisors waive), Death records (with a linked whip_evidence post-mortem) and Roster & stats (leaderboard). Kept simple for RP.

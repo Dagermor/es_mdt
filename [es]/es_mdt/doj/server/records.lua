@@ -145,6 +145,8 @@ local function personView(c, cid)
     if GetResourceState('es_mdt') == 'started' then
         local ok, st = pcall(function() return exports.es_mdt:GetPermitStatus(cid) end)
         p.permit = ok and st or nil
+        local okD, dl = pcall(function() return exports.es_mdt:GetDriverLicense(cid) end)   -- 2.6.0
+        p.dl = okD and dl or nil
     end
     do   -- 2.0.0: the jail bridge
         local ok, jailed, left = pcall(EsJail.isJailed, cid)
@@ -157,6 +159,7 @@ local function personView(c, cid)
     local names = DOJ.namesOf(ln)
     for _, l in ipairs(p.lawyers) do l.name = names[l.charId] end
     p.canSeal = (c.staff or c.r.seal or c.r.judge) and not c.readOnly
+    p.canDl = (c.staff or c.r.judge) and not c.readOnly and p.dl ~= nil and p.dl.status ~= 'none'
     p.canCharge = (c.r.cases or c.r.prosecutor or c.r.judge) and not c.readOnly
     return p
 end
@@ -192,6 +195,28 @@ function DOJ.registerRecords()
     cb('rollImage', { rate = 200, burst = 12 }, function(c, d)
         if GetResourceState('es_evidence') ~= 'started' then return false, 'No camera roll' end
         return exports.es_evidence:RollImage(c.charId, id(d.id)) or false, 'No such photo'
+    end)
+
+    -- 2.6.0: a court order on the driver license (es_mdt's DMV): suspend N days, revoke, reinstate
+    cb('dlCourt', { role = { 'judge' }, write = true, why = 'Only judges order a driver license suspended, revoked or reinstated' }, function(c, d)
+        local cid = id(d.charId)
+        if not cid then return false, 'Pick a person' end
+        local act = DOJ.oneOf(d.act, { 'suspend', 'revoke', 'reinstate' }, nil)
+        if not act then return false, 'suspend, revoke or reinstate' end
+        local reason = str(d.reason, 200)
+        if #reason < 3 then return false, 'Give the reason (court order)' end
+        local by = { charId = c.charId, name = ('%s (court order)'):format(c.name or 'Judge') }
+        local ok, res, err = pcall(function()
+            if act == 'suspend' then return exports.es_mdt:SuspendDriverLicense(cid, int(d.days, 1, 365), reason, by)
+            elseif act == 'revoke' then return exports.es_mdt:RevokeDriverLicense(cid, reason, by) end
+            return exports.es_mdt:ReinstateDriverLicense(cid, reason, by)
+        end)
+        if not ok then return false, 'The MDT did not answer' end
+        if not res then return false, err or 'Not changed' end
+        DOJ.notice(cid, 'Driver license', ('A court order: your driver license is %s. %s'):format(act == 'suspend' and ('suspended for %d days'):format(int(d.days, 1, 365))
+            or act == 'revoke' and 'revoked' or 'reinstated', reason), nil, 'record', c.charId)
+        DOJ.refresh('records')
+        return true
     end)
 
     cb('recordSeal', { role = { 'seal', 'judge' }, write = true, why = 'Only judges and the records office seal records' }, function(c, d)

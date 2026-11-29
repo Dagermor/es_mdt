@@ -277,7 +277,7 @@ for _, k in ipairs({ 'dashboard', 'people', 'person', 'profileSave', 'vehicles',
     'mugshotPrep', 'mugshotTake', 'mugshotLink', 'mugshotRoll', 'mugshots', 'mugshot', 'mugshotProfile',
     'jailStatus', 'jailList', 'jailRelease', 'sendToJail', 'permits', 'permitPhoto', 'permitRecheck', 'permitDecide',
     'tkForm', 'tkIssue', 'tkStatus', 'tickets', 'ticket', 'tkStatement', 'tkVoid',
-    'impForm', 'impSave', 'impList', 'impGet', 'impVehicle', 'impHold', 'impRelease' }) do LAW_ONLY[k] = true end
+    'impForm', 'impSave', 'impList', 'impGet', 'impVehicle', 'impHold', 'impRelease', 'dlAct', 'dlCard' }) do LAW_ONLY[k] = true end
 local function isEmsCtx(c) return c and c.dept and c.dept.type == 'ems' end
 
 local function cb(name, opts, fn)
@@ -1432,6 +1432,10 @@ local function register()
         p.departments = {}
         for _, j in ipairs(jobs) do p.departments[#p.departments + 1] = { short = j.short, roleName = j.roleName, callsign = j.callsign } end
         if MDT.emsForPolice then local okE, e = pcall(MDT.emsForPolice, cid) p.ems = okE and e or nil end   -- 2.5.0: deceased / treated by EMS
+        if MDT.dlForPerson then   -- 2.6.0: driver license, points, the homes they own
+            local okD, dl = pcall(MDT.dlForPerson, cid, c)
+            if okD then p.dl = dl else print(('^3[es_mdt] driver license on a person: %s^7'):format(tostring(dl))) end
+        end
         return p
     end)
 
@@ -1477,6 +1481,7 @@ local function register()
         v.notes, v.flags = n and n.notes or '', n and flagsOf(n.flags) or {}
         v.owner = v.ownerCharId and (namesOf({ v.ownerCharId })[v.ownerCharId]) or nil
         v.bolos = MySQL.query.await("SELECT `id`,`title`,`description`,UNIX_TIMESTAMP(`createdAt`) AS `createdAt` FROM `es_mdt_bolos` WHERE `plate` = ? AND `status` = 'active'", { v.plate }) or {}
+        if v.ownerCharId and MDT.dlBrief then local okD, b = pcall(MDT.dlBrief, v.ownerCharId) v.ownerDl = okD and b or nil end   -- 2.6.0
         return v
     end)
 
@@ -1765,6 +1770,7 @@ local function register()
         for _, sr in ipairs(seizeNow) do closeWeaponBolos(sr, c.charId) end
         if #weapons > 0 or (old and old.weapons and #old.weapons > 0) then refresh('weapons') end
         refresh('reports')
+        if MDT.dlAfterReport then CreateThread(function() pcall(MDT.dlAfterReport, rid) end) end   -- 2.6.0: license points
         if typ == 'arrest' then
             pcall(function() WC:SendDirectorEvent('police.arrested', { source = c.source, reportId = rid }) end)
         end
@@ -2507,6 +2513,8 @@ Whip.register(function()
     else print('^1[es_mdt] server/tickets.lua is not loaded: tickets and invoices are OFF. Run `refresh` then `ensure es_mdt`.^7') end
     if MDT.registerEms then MDT.registerEms()   -- 2.5.0
     else print('^1[es_mdt] server/ems.lua is not loaded: the EMS side of the MDT is OFF. Run `refresh` then `ensure es_mdt`.^7') end
+    if MDT.registerLicenses then MDT.registerLicenses()   -- 2.6.0
+    else print('^1[es_mdt] server/licenses.lua is not loaded: driver licenses are OFF. Run `refresh` then `ensure es_mdt`.^7') end
     if MDT.registerImpound then MDT.registerImpound()
     else print('^1[es_mdt] server/impound.lua is not loaded: impound is OFF. Run `refresh` then `ensure es_mdt`.^7') end
     -- automatic "failure to pay" warrants: on start, then every few minutes

@@ -8,7 +8,7 @@ lua54 'yes'
 name 'es_mdt'
 description 'Emergency services for WHIP: MDT, Departments and DOJ in one resource'
 author 'Rob'
-version '2.5.0'
+version '2.6.0'
 whip_requires '1.0'
 
 dependencies { 'oxmysql', 'whip_core' }   -- optional: es_jail (or any jail script), whip_evidence
@@ -52,7 +52,8 @@ server_scripts {
     'mdt/server/texts.lua',        -- 2.1.0: texts to owners (whip_phone) + court portal notices
     'mdt/server/tickets.lua',      -- 2.1.0: roadside tickets, invoices, contests
     'mdt/server/impound.lua',      -- 2.1.0: impound, holds, the lot, tows
-    'mdt/server/ems.lua',          -- 2.5.0: the EMS side of the MDT (patients, incident reports, bills, deaths, stats)
+    'mdt/server/ems.lua',
+    'mdt/server/licenses.lua',     -- 2.6.0: driver licenses (the San Andreas DMV), points, the card item, addresses from owned homes          -- 2.5.0: the EMS side of the MDT (patients, incident reports, bills, deaths, stats)
     'mdt/server/testdata.lua',
     'mdt/server/main.lua',
     'doj/server/tables.lua',
@@ -76,7 +77,8 @@ client_scripts {
     'mdt/client/ops.lua',
     'mdt/client/radar.lua',
     'mdt/client/permits.lua',
-    'mdt/client/roadside.lua',     -- 2.1.0: /ticket, /mdtimpound, signing, the paper ticket
+    'mdt/client/roadside.lua',
+    'mdt/client/licenses.lua',     -- 2.6.0: the license card (use / show), the DMV desk, street names for addresses     -- 2.1.0: /ticket, /mdtimpound, signing, the paper ticket
     'doj/client/main.lua',
     'doj/client/phone.lua',        -- 2.3.0: the Court app on whip_phone (RegisterModule)
     'client/ui.lua',               -- 2.0.2: each player's display size (KVP), /mdtscale
@@ -124,6 +126,10 @@ files {
     'html/mdt/roadside.js',
     'html/mdt/tickets.css',   -- 2.1.0: MDT tabs Tickets and Impound lot, the vehicle page's impound
     'html/mdt/tickets.js',
+    'html/mdt/license.css',   -- 2.6.0: the driver license card, its viewer, the DMV desk, the MDT's license cards
+    'html/mdt/license.js',
+    'html/mdt/dmv.js',
+    'html/mdt/fonts/*',
     'html/img/items/*.webp',  -- 2.1.0: the paper ticket item's picture
     'html/mdt/img/*',         -- 2.0.9: the map picture (img/map.webp, or your own: Config.LiveMap.image)
     'html/departments/app.css',

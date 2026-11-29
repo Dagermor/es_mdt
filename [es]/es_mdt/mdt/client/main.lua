@@ -141,7 +141,9 @@ for _, n in ipairs({ 'open', 'pickDept', 'dashboard', 'units', 'setStatus', 'peo
     'tickets', 'ticket', 'tkStatement', 'tkVoid', 'impForm', 'impSave', 'impList', 'impGet', 'impVehicle', 'impHold', 'impRelease',
     -- 2.5.0: the EMS side (server/ems.lua)
     'emsHome', 'emsBadges', 'emsPeople', 'emsRecent', 'emsPatient', 'emsPatientSave', 'emsReports', 'emsReport', 'emsReportForm', 'emsReportSave',
-    'emsBills', 'emsBillWaive', 'emsDeaths', 'emsAutopsies', 'emsDeathSave', 'emsDeathRevoke', 'emsStats' }) do CALLS[n] = true end
+    'emsBills', 'emsBillWaive', 'emsDeaths', 'emsAutopsies', 'emsDeathSave', 'emsDeathRevoke', 'emsStats',
+    -- 2.6.0: driver licenses (server/licenses.lua)
+    'dlAct', 'dlCard' }) do CALLS[n] = true end
 
 RegisterNUICallback('call', function(d, cb)
     local name = type(d) == 'table' and d.name

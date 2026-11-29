@@ -743,6 +743,65 @@ local DEFS = {
         PRIMARY KEY (`id`),
         KEY `idx_es_death_char` (`charId`, `revokedAt`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]] },
+    -- 2.6.0: driver licenses (one per character). status: valid | suspended | revoked (expired = past expiresAt).
+    -- cardVersion goes up with every new card: an older card in someone's pocket reads REPLACED. pointsFrom: points before
+    -- it no longer count (set when points suspended the license).
+    { 'es_mdt_dl', [[CREATE TABLE IF NOT EXISTS `es_mdt_dl` (
+        `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `charId` INT UNSIGNED NOT NULL,
+        `number` VARCHAR(12) NOT NULL,
+        `classes` VARCHAR(12) NOT NULL DEFAULT 'C',
+        `status` VARCHAR(12) NOT NULL DEFAULT 'valid',
+        `suspendedUntil` DATETIME NULL,
+        `statusReason` VARCHAR(200) NULL,
+        `statusBy` VARCHAR(80) NULL,
+        `issuedAt` DATETIME NOT NULL,
+        `expiresAt` DATETIME NOT NULL,
+        `cardVersion` INT UNSIGNED NOT NULL DEFAULT 1,
+        `office` VARCHAR(40) NULL,
+        `endorsements` VARCHAR(40) NULL,
+        `restrictions` VARCHAR(40) NULL,
+        `pointsFrom` DATETIME NULL,
+        `createdAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_es_dl_char` (`charId`),
+        UNIQUE KEY `uk_es_dl_number` (`number`),
+        CONSTRAINT `fk_es_dl_char` FOREIGN KEY (`charId`) REFERENCES `characters` (`charId`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]] },
+    { 'es_mdt_dl_log', [[CREATE TABLE IF NOT EXISTS `es_mdt_dl_log` (
+        `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `licenseId` INT UNSIGNED NOT NULL,
+        `byCharId` INT UNSIGNED NULL,
+        `byName` VARCHAR(80) NULL,
+        `action` VARCHAR(16) NOT NULL,
+        `note` VARCHAR(300) NULL,
+        `createdAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`),
+        KEY `idx_es_dll_lic` (`licenseId`, `id`),
+        CONSTRAINT `fk_es_dll_lic` FOREIGN KEY (`licenseId`) REFERENCES `es_mdt_dl` (`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]] },
+    -- points an officer or a judge added or took away by hand (citations and report charges are read where they are)
+    { 'es_mdt_dl_points', [[CREATE TABLE IF NOT EXISTS `es_mdt_dl_points` (
+        `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `charId` INT UNSIGNED NOT NULL,
+        `points` SMALLINT NOT NULL,
+        `note` VARCHAR(200) NULL,
+        `byCharId` INT UNSIGNED NULL,
+        `byName` VARCHAR(80) NULL,
+        `createdAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`),
+        KEY `idx_es_dlp_char` (`charId`, `createdAt`),
+        CONSTRAINT `fk_es_dlp_char` FOREIGN KEY (`charId`) REFERENCES `characters` (`charId`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]] },
+    -- the home a person gave as their address (a whip_core property they own); read live, checked against ownership
+    { 'es_mdt_residence', [[CREATE TABLE IF NOT EXISTS `es_mdt_residence` (
+        `charId` INT UNSIGNED NOT NULL,
+        `propertyId` INT UNSIGNED NOT NULL,
+        `setBy` VARCHAR(80) NULL,
+        `updatedAt` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (`charId`),
+        CONSTRAINT `fk_es_res_char` FOREIGN KEY (`charId`) REFERENCES `characters` (`charId`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]] },
 }
 
 function Tables.ensure()

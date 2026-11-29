@@ -29,7 +29,7 @@ do
         hitSound = true, autoLockAllowed = true, keepHitsDays = 30 }
     for k, v in pairs(defaults) do if RC[k] == nil then RC[k] = v end end
     RC.hits = RC.hits or {}
-    for k, v in pairs({ bolo = 'high', stolen = 'high', warrant = 'high', unregistered = 'low' }) do
+    for k, v in pairs({ bolo = 'high', stolen = 'high', warrant = 'high', unregistered = 'low', dl_suspended = 'high', dl_none = 'low' }) do
         if RC.hits[k] == nil then RC.hits[k] = v elseif RC.hits[k] == false then RC.hits[k] = 'off' end
     end
     RC.keys = RC.keys or {}
@@ -62,6 +62,17 @@ do
     I.unowned = type(I.unowned) == 'table' and I.unowned or {}
     for k, v in pairs({ enabled = true, payout = 150, payFrom = 'department', cooldownSec = 120, perShift = 10, ownerRange = 60.0 }) do if I.unowned[k] == nil then I.unowned[k] = v end end
     fill('Texts', { enabled = true, sender = 'San Andreas Gov', loreKey = 'es_mdt_gov' })
+    -- 2.6.0: driver licenses (a config.lua from before 2.6.0 has none)
+    fill('Licenses', { enabled = true, authority = 'San Andreas Department of Motor Vehicles', office = 'LOS SANTOS · DAVIS', validDays = 90, renewDays = 14,
+        renewFee = 250, replaceFee = 100, payMethods = { 'cash', 'bank' }, showRange = 3.0, showSeconds = 15, pointsWindowDays = 30, suspendAt = 12, suspendDays = 7,
+        classes = { { key = 'C', label = 'Class C', desc = 'Cars, pickups, vans and SUVs', fee = 500, test = true },
+            { key = 'M', label = 'Class M', desc = 'Motorcycles and scooters', fee = 350, test = true },
+            { key = 'B', label = 'Class B', desc = 'Buses and box trucks', fee = 1000, requires = 'C' },
+            { key = 'A', label = 'Class A', desc = 'Semi trucks and trailers', fee = 1500, requires = 'B' } },
+        points = { { code = 'I-101', points = 1 }, { code = 'I-102', points = 2 }, { code = 'I-103', points = 4 }, { code = 'I-104', points = 2 },
+            { code = 'I-106', points = 2 }, { code = 'I-107', points = 1 }, { code = 'I-108', points = 1 }, { code = 'M-201', points = 6 },
+            { code = 'M-202', points = 4 }, { code = 'F-301', points = 12 }, { code = 'F-302', points = 12 } },
+        test = { enabled = true, questions = 5, pass = 4 }, questions = {}, desks = {} })
 end
 local ROOT = setmetatable({ Suite = EsSuite, Dept = DEPT, Doj = DOJC }, {
     __index = function(_, k) return Config[k] end,
@@ -245,6 +256,8 @@ Whip.configPage({
             { key = 'Radar.hits.bolo', type = 'enum', label = 'Plate with an active BOLO', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
             { key = 'Radar.hits.stolen', type = 'enum', label = 'Reported stolen', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
             { key = 'Radar.hits.warrant', type = 'enum', label = 'Owner has an active warrant', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
+            { key = 'Radar.hits.dl_suspended', type = 'enum', label = 'Owner\'s driver license suspended or revoked', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
+            { key = 'Radar.hits.dl_none', type = 'enum', label = 'Owner has no driver license, or it expired', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
             { key = 'Radar.hits.unregistered', type = 'enum', label = 'Not registered (every NPC car)', options = { { value = 'high', label = 'Alert (red, sound)' }, { value = 'low', label = 'Amber only' }, { value = 'off', label = 'Ignore' } }, shownWhen = on('Radar.enabled') },
             { key = 'Radar.hitSound', type = 'bool', label = 'Sound the alarm on a plate hit', help = 'Players can still mute the radar for themselves.', shownWhen = on('Radar.enabled') },
             { key = 'Radar.autoLockAllowed', type = 'bool', label = 'Players may use auto-lock over their speed alert', shownWhen = on('Radar.enabled') },
@@ -422,6 +435,41 @@ Whip.configPage({
             { key = 'Impound.unowned.ownerRange', type = 'number', min = 0, max = 300, step = 5, unit = 'm', label = 'Refused while its last driver is this close',
               shownWhen = on('Impound.unowned.enabled') },
             restart({ key = 'Impound.command', type = 'string', maxLen = 20, pattern = '^[%w_]+$', patternWhy = 'a command name', label = 'Street impound command' }),
+        } },
+        { id = 'licenses', label = 'Driver licenses', settings = {
+            { key = 'Licenses.enabled', type = 'bool', label = 'Driver licenses (San Andreas DMV)',
+              help = 'The card item, the DMV desk (a whip_jobs "DMV desk" spot: /w > Stations), points, and the license on the MDT. Permission: "Weapon & driver licenses" on the ranks.' },
+            { key = 'Licenses.classes', type = 'records', unique = 'key', maxItems = 8, label = 'Classes', shownWhen = on('Licenses.enabled'),
+              help = 'One letter each. "Needs" = another class they must hold first. "Test" = the written test first.',
+              fields = {
+                  { key = 'key', type = 'string', maxLen = 1, pattern = '^%u$', patternWhy = 'one capital letter', label = 'Class' },
+                  { key = 'label', type = 'string', maxLen = 30, label = 'Name' },
+                  { key = 'desc', type = 'string', maxLen = 60, label = 'What it covers' },
+                  { key = 'fee', type = 'int', min = 0, max = 100000, label = 'Fee ($)' },
+                  { key = 'test', type = 'bool', label = 'Test' },
+                  { key = 'requires', type = 'string', maxLen = 1, minLen = 0, nullable = true, pattern = '^%u?$', patternWhy = 'one capital letter or empty', label = 'Needs' },
+              } },
+            { key = 'Licenses.validDays', type = 'int', min = 1, max = 3650, unit = 'days', label = 'A card is good for', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.renewDays', type = 'int', min = 0, max = 365, unit = 'days', label = 'Renew this close to the expiry date', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.renewFee', type = 'int', min = 0, max = 100000, unit = '$', label = 'Renewal fee', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.replaceFee', type = 'int', min = 0, max = 100000, unit = '$', label = 'New card (lost, or a new address)', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.payMethods', type = 'list', item = { type = 'enum', options = { { value = 'cash', label = 'Cash' }, { value = 'bank', label = 'Bank' } } },
+              label = 'The DMV takes', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.test.enabled', type = 'bool', label = 'Written test for a class marked "Test"', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.test.questions', type = 'int', min = 1, max = 20, label = 'Questions in a test', shownWhen = on('Licenses.test.enabled') },
+            { key = 'Licenses.test.pass', type = 'int', min = 1, max = 20, label = 'Right answers to pass', shownWhen = on('Licenses.test.enabled') },
+            { key = 'Licenses.suspendAt', type = 'int', min = 0, max = 100, label = 'Points that suspend a license', help = '0 = points never suspend by themselves.', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.pointsWindowDays', type = 'int', min = 1, max = 365, unit = 'days', label = 'Points count for', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.suspendDays', type = 'int', min = 1, max = 365, unit = 'days', label = 'A points suspension lasts', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.points', type = 'records', unique = 'code', maxItems = 100, label = 'Points per penal code', shownWhen = on('Licenses.enabled'),
+              help = 'Citations and report charges with these codes add points. Voided tickets, dismissed contests and expunged reports do not count.',
+              fields = {
+                  { key = 'code', type = 'string', maxLen = 16, label = 'Penal code' },
+                  { key = 'points', type = 'int', min = 0, max = 50, label = 'Points' },
+              } },
+            { key = 'Licenses.showRange', type = 'number', min = 1, max = 10, step = 0.5, unit = 'm', label = 'Show the card to players this close', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.showSeconds', type = 'int', min = 5, max = 60, unit = 's', label = 'A shown card stays on their screen', shownWhen = on('Licenses.enabled') },
+            { key = 'Licenses.office', type = 'string', maxLen = 40, label = 'Office printed on cards issued from the MDT', shownWhen = on('Licenses.enabled') },
         } },
         { id = 'texts', label = 'Owner texts', settings = {
             { key = 'Texts.enabled', type = 'bool', label = 'Text owners and recipients on their phone (whip_phone)',

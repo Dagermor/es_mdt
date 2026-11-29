@@ -40,7 +40,7 @@ local LAW = {
     { key = 'personnel_manage',   label = 'Personnel files: commendations, discipline, notes, certifications' },
     { key = 'weapons_register',   label = 'Weapons: register a weapon, add notes' },
     { key = 'weapons_manage',     label = 'Weapons: mark stolen / seized / returned / destroyed, change owner' },
-    { key = 'licenses_manage',    label = 'Weapon licenses: issue, suspend, revoke' },
+    { key = 'licenses_manage',    label = 'Weapon & driver licenses: issue, suspend, revoke, reinstate, points' },
     { key = 'permits_manage',     label = 'Firearm permits: review civilian applications (approve / deny)' },
     { key = 'jail_cuff',          label = 'Cuffs: cuff, uncuff, search' },
     { key = 'jail_manage',        label = 'Jail: /jail, /unjail, release inmates' },

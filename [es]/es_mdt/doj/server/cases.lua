@@ -197,6 +197,22 @@ function DOJ.applySentence(k, s, c, source)
     if service > 0 then parts[#parts + 1] = ('%d community service tasks'):format(service) end
     if prob > 0 then parts[#parts + 1] = ('%d days probation'):format(prob) end
     if rest > 0 then parts[#parts + 1] = ('$%d %s'):format(rest, source == 'judgment' and 'award' or 'restitution') end
+    -- 2.6.0: the driver license (es_mdt's San Andreas DMV)
+    local dlAct = (s.dlAction == 'suspend' or s.dlAction == 'revoke') and s.dlAction or nil
+    if dlAct and source ~= 'judgment' then
+        local days = int(s.dlDays, 1, 365)
+        local by = { charId = c and c.charId, name = ('%s (court, %s)'):format(c and c.name or 'Court', k.number) }
+        local why = ('Court sentence %s'):format(k.number)
+        if test then parts[#parts + 1] = 'driver license unchanged (test case)'
+        else
+            local ok, res, err = pcall(function()
+                if dlAct == 'suspend' then return exports.es_mdt:SuspendDriverLicense(cid, days, why, by) end
+                return exports.es_mdt:RevokeDriverLicense(cid, why, by)
+            end)
+            if ok and res then parts[#parts + 1] = dlAct == 'suspend' and ('driver license suspended %d days'):format(days) or 'driver license revoked'
+            else parts[#parts + 1] = ('driver license not changed (%s)'):format(tostring(ok and err or res or 'error')) end
+        end
+    end
     local text = #parts > 0 and table.concat(parts, ', ') or 'no penalty'
     DOJ.log(k.id, c, 'sentence', ('Sentence (%s): %s'):format(source or 'verdict', text))
     DOJ.notice(cid, ('Sentence in %s'):format(k.number), ('%s.%s%s'):format(text, (fine + rest) > 0 and (' Pay at the courthouse (/' .. (Config.PortalCommand or 'court') .. ', Payments).') or '',

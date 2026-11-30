@@ -1,5 +1,11 @@
 # Changelog
 
+## es_mdt 2.7.1 (2026-11-30)
+
+- **The first home is the address.** The moment a character owns their first home (the starter apartment es_apartments gives every new character, or a first house) it becomes their address of record: on the driver license the County Clerk prints, on the MDT person page and on the DOJ tablet.
+- **Moving house:** new setting `/whip` → Settings → MDT → Driver licenses → **When someone moves**. *Keep the old address until a new card at the County Clerk* (default, `Config.Licenses.addressMode = 'clerk'`): buying a house changes nothing until they ask the clerk for a new card with the new home (the "New address" option) or a DOJ clerk sets it. *Use the newest home at once* (`'auto'`): the newest home becomes the address and the card they carry is reprinted with it. A home they no longer own is never the address.
+- New server export `SetResidence(charId, propertyId, setBy)`.
+
 ## es_mdt 2.7.0 (2026-11-29)
 
 - **Dispatch center.** A new MDT tab for ranks with the new **`dispatch_manage`** permission (and staff): every open call and every unit on duty of every department, a live map, a call queue filtered by Police / EMS / DOJ, and the units' status. Controller friendly.

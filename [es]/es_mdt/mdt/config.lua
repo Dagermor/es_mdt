@@ -632,6 +632,7 @@ Config.Licenses = {
     renewDays        = 14,                         -- renew this close to the expiry date (or after it)
     renewFee         = 250,
     replaceFee       = 100,                        -- a lost card, or a new card for a new address
+    addressMode      = 'clerk',                    -- 2.7.1: someone moves: 'clerk' = record and card keep the old address until a new card at the clerk; 'auto' = the newest home at once
     payMethods       = { 'cash', 'bank' },
     showRange        = 3.0,                        -- show the card to players this close
     showSeconds      = 15,                         -- how long it stays on their screen

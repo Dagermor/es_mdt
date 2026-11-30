@@ -831,3 +831,65 @@ end)
 exports('GetLicenseClasses', function() local out = classDefs() return out end)
 --- the primary residence (a property the character owns) or nil
 exports('GetResidence', function(charId) return addrSnap(primaryOf(tonumber(charId) or 0)) end)
+
+-- ---------------------------------------------------------------- 2.7.1: the address of record follows moving in
+-- A character's first home (es_apartments' starter apartment, or the first house) becomes their address of record the
+-- moment it is theirs. After that, Settings > MDT > Driver licenses > "When someone moves":
+--   'clerk' (default): the record and the card keep the old address until they ask the County Clerk for a new card
+--                       with the new home (or a clerk sets it from the DOJ tablet); the RP way.
+--   'auto':            the newest home becomes the address at once, and the card they carry is reprinted with it.
+-- A home they no longer own is never the address: the next home they own is used.
+local function setResidence(cid, pid, setBy)
+    MySQL.update.await('INSERT INTO `es_mdt_residence` (`charId`,`propertyId`,`setBy`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `propertyId` = VALUES(`propertyId`), `setBy` = VALUES(`setBy`)',
+        { cid, pid, tostring(setBy or 'Moved in'):sub(1, 80) })
+end
+local function reprintCards(cid)
+    local on = MDT.onlineByChar and MDT.onlineByChar()[cid]
+    local src = type(on) == 'table' and on.source or on
+    if not src then return end
+    local row = rowOf(cid)
+    if not row then return end
+    local addr = addrSnap(primaryOf(cid))
+    for _, it in ipairs(WC:FindAllItems(src, ITEM) or {}) do
+        local m = it.metadata or {}
+        if tonumber(m.licenseId) == row.id and tonumber(m.v) == tonumber(row.cardVersion) and it.addr then
+            pcall(function() WC:SetItemMetadata(it.addr, { addr = addr }) end)
+        end
+    end
+end
+AddEventHandler('whip_core:property:ownerChanged', function(e)
+    if GetInvokingResource() ~= 'whip_core' or type(e) ~= 'table' then return end
+    local pid = tonumber(e.propertyId)
+    if not pid then return end
+    CreateThread(function()
+        local new, old = tonumber(e.ownerCharId), tonumber(e.previousOwnerCharId)
+        if old then
+            local cur = MySQL.scalar.await('SELECT `propertyId` FROM `es_mdt_residence` WHERE `charId` = ?', { old })
+            if tonumber(cur) == pid then MySQL.update.await('DELETE FROM `es_mdt_residence` WHERE `charId` = ?', { old }) end
+        end
+        if not new or not nameOf(new) then return end
+        local cur = tonumber(MySQL.scalar.await('SELECT `propertyId` FROM `es_mdt_residence` WHERE `charId` = ?', { new }))
+        local stillOwned = false
+        if cur then
+            for _, v in ipairs(propertiesOf(new).owned) do if v.id == cur then stillOwned = true end end
+        end
+        if L().addressMode == 'auto' then
+            setResidence(new, pid, 'Moved in')
+            reprintCards(new)
+        elseif not cur or not stillOwned then
+            setResidence(new, pid, 'Moved in')
+        end
+        if MDT.refresh then pcall(MDT.refresh, 'people') end
+    end)
+end)
+--- 2.7.1: set a character's address of record to a property they own (other resources, staff tools)
+exports('SetResidence', function(charId, propertyId, setBy)
+    local cid, pid = tonumber(charId), tonumber(propertyId)
+    if not cid or not pid then return false, 'Bad values' end
+    local owns = false
+    for _, v in ipairs(propertiesOf(cid).owned) do if v.id == pid then owns = true end end
+    if not owns then return false, 'They do not own that property' end
+    setResidence(cid, pid, setBy or GetInvokingResource())
+    if L().addressMode == 'auto' then reprintCards(cid) end
+    return true
+end)
